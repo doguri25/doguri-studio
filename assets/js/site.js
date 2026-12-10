@@ -97,7 +97,8 @@ addEventListener('scroll',()=>{ whisperBoxT=0; if(scrollQ) return; scrollQ=true;
 /* ═══════════════ 그림·썸네일 ═══════════════ */
 function artHTML(kind){ return `<div class="art ${kind||'soon-art'}">${kind==='cards'?'<i></i><i></i><i></i>':kind==='sun'?'<i></i><i></i>':'<i></i>'}</div>`; }
 /* 스크린샷이 있으면 사진, 없으면 벡터 그림 */
-function visHTML(app,src){ const s=src||app.thumb; return `<div class="vis">${artHTML(app.art)}${s?`<img src="${esc(s)}" alt="${esc(app.name)} 화면" loading="lazy">`:''}</div>`; }
+/* prio: 'high'(첫 화면의 가장 큰 사진 — 바로 높은 우선순위로) · 'eager'(첫 줄) · 없음(lazy). 폰에서는 첫 카드 사진이 LCP인데 lazy라 7초까지 늦었다 */
+function visHTML(app,src,prio){ const s=src||app.thumb; return `<div class="vis">${artHTML(app.art)}${s?`<img src="${esc(s)}" alt="${esc(app.name)} 화면" ${prio?'loading="eager"'+(prio==='high'?' fetchpriority="high"':''):'loading="lazy"'}>`:''}</div>`; }
 /* 카드↔상세 전환용 유령: 벡터 그림 없이 사진만(즉시 디코딩) — 전환이 빨라 그림이 깜빡여 보이던 것을 없앤다 */
 function ghostHTML(app){ const s=app.thumb; return `<div class="vis" style="background:#14121a">${s?`<img src="${esc(s)}" alt="" decoding="sync" fetchpriority="high">`:''}</div>`; }
 
@@ -105,11 +106,12 @@ function ghostHTML(app){ const s=app.thumb; return `<div class="vis" style="back
 const grid=$('#grid'), chipsEl=$('#chips'); let tag='all';
 const rots=[-1.6,1.1,-0.8,1.4,-1.2,0.9];
 function renderCards(){
+  const firstRow=PAGE()===5?1:4;   // 첫 화면에 들어오는 카드(폰 1장 · PC 첫 줄)는 사진을 미루지 않는다
   grid.innerHTML=APPS.map((a,i)=>`
   <article class="file ${a.status==='soon'?'soon':''}" data-slug="${esc(a.slug)}" data-tags="${esc(a.tags.join('|'))}" data-private="${a.private?1:0}" style="--rot:${rots[i%rots.length]}deg;--vt:file-${esc(a.slug)}"><div class="inner">
     <i class="seal" aria-hidden="true">D</i>
     <span class="tab">${a.status==='soon'?'UNWRITTEN':(a.private?'PRIVATE · ':'SEALED · ')+esc(a.num)}</span>
-    <div class="photo"><i class="tape l"></i><i class="tape r"></i>${visHTML(a)}<div class="lens" aria-hidden="true">${visHTML(a)}</div></div>
+    <div class="photo"><i class="tape l"></i><i class="tape r"></i>${visHTML(a,null,i===0?'high':i<firstRow?'eager':'')}<div class="lens" aria-hidden="true">${visHTML(a)}</div></div>
     <div class="meta"><h3><span class="num">${esc(a.num)}</span>${a.status==='soon'?esc(a.name):`<a class="case-link" href="/project/${esc(a.slug)}">${esc(a.name)}</a>`}</h3><p>${esc(a.summary)}</p><div class="tags">${a.tags.map(t=>`<span>${esc(t)}</span>`).join('')}</div></div>
     <div class="acts">${a.cardButton==='works'&&validWorks(a).length?`<a class="btn gold run" href="/project/${esc(a.slug)}/works" role="button">작품 보기</a>`:runLink(a,'실행','run')}<button type="button" class="btn line dl" ${canDl(a)||a.private?'':'disabled'} ${a.downloads&&a.downloads.length&&a.allowDownload===false?'title="지금은 내려받을 수 없어요"':''}>다운로드</button></div>
     <span class="stamp" aria-hidden="true">${a.status==='soon'?'아직 봉인 중':a.private?'비공개 · 열람만':'봉인을 뜯어 보세요'}</span>
@@ -244,7 +246,7 @@ const dossier=$('#dossier'); let current=null, currentCard=null, pushed=false;
 function feedbackURL(app){ if(!SITE.feedbackForm) return '#'; const u=new URL(SITE.feedbackForm); if(app&&SITE.feedbackField){ u.searchParams.set('usp','pp_url'); u.searchParams.set(SITE.feedbackField,app.name); } return u.toString(); }
 function fillDossier(app){
   $('#dNum').textContent='No. '+app.num+(app.period?' · '+app.period:''); $('#dTitle').textContent=app.name; $('#dLead').textContent=app.summary;
-  $('#dPhoto').innerHTML=visHTML(app);
+  $('#dPhoto').innerHTML=visHTML(app,null,'high');   // 상세를 열면 바로 보이는 가장 큰 그림 — 미루지 않는다(공유 주소로 들어올 때의 LCP)
   const acts=$('#dActs');
   if(app.private){ acts.innerHTML=`${runLink(app,'실행')}<button type="button" class="btn line">다운로드</button>`; $('.gold',acts).onclick=e=>{ripple(e);runApp(app,e)}; $$('.line',acts).forEach(b=>b.onclick=e=>{ripple(e);privateNotice(e)}); }
   else { const dls=canDl(app)?(app.downloads||[]):[];
@@ -535,6 +537,19 @@ function shelfOrder(list){
     const d=t(B)-t(A); if(d) return d; return x.i-y.i;
   }).map(x=>x.a);
 }
+/* PC: 서가(칩·집계·카드)를 숨긴 채 그려 두고, 그 글자에 필요한 웹폰트 조각이 다 오면 보인다(최대 ms).
+   한글 웹폰트는 유니코드 구간별 조각 수십 개로 나뉘어, 카드·칩을 그린 뒤에 조각이 도착하면 글자 폭이 바뀌어 칩·태그가 다음 줄로 넘어가며
+   가로로 1,000px 넘게 튀었다(첫 방문 PC CLS 0.7). 숨긴 동안 바뀌는 건 화면에 그려지지 않아 흔들림으로 치지 않는다.
+   폰은 칩이 한 줄 가로 스크롤이라 튀지 않고, 첫 카드 사진(LCP)이 늦어지면 안 되어 기다리지 않는다. 두 번째 방문부터는 글꼴이 캐시에 있어 곧바로 지나간다 */
+async function settleFonts(ms){
+  const until=performance.now()+ms, left=()=>Math.max(0,until-performance.now()), sleep=t=>new Promise(r=>setTimeout(r,t));
+  const sheet=()=>[...document.styleSheets].some(x=>/fonts\.googleapis/.test(x.href||''));
+  const failed=()=>!!document.querySelector('link[href*="fonts.googleapis"][data-fail]');   // 글꼴 서버가 막힌 곳(회사망 등)에선 기다리지 않는다
+  while(!sheet()&&!failed()&&left()>0) await sleep(40);           // 웹폰트 CSS는 비동기로 붙는다(preload → onload에서 stylesheet)
+  if(!sheet()) return;
+  void grid.offsetHeight; await new Promise(r=>requestAnimationFrame(()=>r()));   // 숨긴 글자를 한 번 배치해 필요한 조각 요청을 시작시킨다
+  await Promise.race([document.fonts.ready,sleep(left())]);
+}
 async function boot(){
   try{
     const q=BUILD?'?v='+BUILD:'';
@@ -553,9 +568,11 @@ async function boot(){
   if(!(window.CSS&&CSS.supports&&CSS.supports('scrollbar-gutter','stable'))){ const sbw=innerWidth-document.documentElement.clientWidth; if(sbw>0) document.documentElement.style.setProperty('--sbw',sbw+'px'); }
   /* 편지 보내기(푸터·소개): 폼 주소를 실제로 링크에 채운다 — 전에는 href="#"인 채라 눌러도 아무 일이 없었다 */
   const fb=feedbackURL(); ['#fbLink','#aFb'].forEach(id=>{ const a=$(id); if(!a) return; a.href=fb; if(SITE.feedbackForm){ a.target='_blank'; a.rel='noopener'; } });
+  const board=$('#apps'), wait=!!(document.fonts&&PAGE()!==5); if(wait) board.classList.add('font-wait');
   renderWhispers(); renderCards(); renderChips(); updateCount(); grid.removeAttribute('aria-busy');
   setPage(); injectListLd();
   setFilter(parseTag(),true);
+  if(wait){ await settleFonts(2500); board.classList.remove('font-wait'); drawThread(false); }
   if(document.body.classList.contains('go')) revealCards();
   const l=parseLocation();
   const delay=document.body.classList.contains('go')?0:2600;

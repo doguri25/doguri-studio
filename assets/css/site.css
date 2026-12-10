@@ -193,6 +193,7 @@ a.btn{text-decoration:none;cursor:pointer;-webkit-user-drag:none}
 .more-wrap[hidden]{display:none}
 .more-wrap .btn{padding:13px 26px;font-size:14px;letter-spacing:.02em}
 .board-head .count:empty{min-height:1.6em}  /* 집계가 채워지기 전에도 한 줄 자리 */
+@media (max-width:440px){.board-head .count{min-height:3.2em}}  /* 폰: 집계 줄은 글꼴에 따라 1~2줄 — 두 줄 자리를 잡아 웹폰트가 늦게 와도 칩·서가가 들썩이지 않게 */
 .board-head .count .seg{white-space:nowrap}
 .board-head .count b{color:var(--paper);font-weight:500}
 .chips{display:flex;gap:8px;flex-wrap:wrap;padding:18px 0 8px}
@@ -260,6 +261,8 @@ a.btn{text-decoration:none;cursor:pointer;-webkit-user-drag:none}
 html:not([data-input="pointer"]) .file:has(.case-link:focus-visible) .inner{border-color:rgba(217,177,92,.55);box-shadow:0 30px 60px -18px rgba(0,0,0,.9),0 0 0 1px rgba(217,177,92,.15),0 0 60px rgba(128,112,200,.12)}
 /* 앱 목록이 오기 전 자리표시 카드(index.html) — 진짜 카드와 같은 뼈대라 높이가 거의 같다 */
 .file.skel{cursor:default;pointer-events:none}
+.board.font-wait .board-head .count,.board.font-wait .chips,.board.font-wait #boardWrap,.board.font-wait .more-wrap{visibility:hidden}  /* PC: 서가 글자의 웹폰트가 올 때까지(최대 2.5초, site.js settleFonts) */
+@media (max-width:760px){.file.skel:nth-of-type(n+6){display:none}}  /* 폰 첫 쪽은 5장(site.js PAGE) — 자리 표시도 5장만 */
 .file.skel .inner{transform:none}
 .file.skel .photo{transform:none;background:linear-gradient(100deg,#0d0f16 35%,#161925 50%,#0d0f16 65%);background-size:300% 100%;animation:skel 1.6s linear infinite}
 .file.skel .meta h3{width:56%;height:1.3em;border-radius:2px;background:rgba(230,226,218,.06)}
@@ -318,6 +321,27 @@ html:not([data-input="pointer"]) .file:has(.case-link:focus-visible) .inner{bord
 .art.soon-art{background:#111319}
 .art.soon-art i{position:absolute;inset:18%;border:1px dashed rgba(230,226,218,.35);border-radius:2px;display:grid;place-items:center;font:700 40px/1 var(--serif);color:rgba(230,226,218,.35)}
 .art.soon-art i::before{content:"?"}
+.art.dtalk{background:radial-gradient(ellipse at 25% 20%,rgba(130,190,150,.26),transparent 55%),linear-gradient(165deg,#14231c,#0c120f)}
+.art.dtalk i{position:absolute;left:18%;top:20%;width:40%;height:28%;border-radius:18px 18px 18px 4px;background:#e4efe6}
+.art.dtalk i::before{content:"";position:absolute;left:66%;top:122%;width:100%;height:100%;border-radius:18px 18px 4px 18px;background:#2f6b50;box-shadow:inset 0 0 0 1.5px rgba(228,239,230,.35)}
+.art.dtalk i::after{content:"";position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4.5px 0 0 -22px;border-radius:50%;background:#2f6b50;box-shadow:18px 0 0 #2f6b50,36px 0 0 #2f6b50}
+.art.sleuth{background:radial-gradient(ellipse at 70% 22%,rgba(255,160,190,.26),transparent 55%),linear-gradient(165deg,#24182a,#120e16)}
+.art.sleuth i{position:absolute;left:50%;top:46%;width:24%;aspect-ratio:1;transform:translate(-62%,-50%);border:6px solid #f3e9d6;border-radius:50%;background:rgba(150,200,255,.12)}
+.art.sleuth i::before{content:"";position:absolute;left:88%;top:88%;width:48%;height:12px;margin-top:-6px;border-radius:6px;background:#f3e9d6;transform:rotate(45deg);transform-origin:0 50%}
+.art.sleuth i::after{content:"";position:absolute;left:50%;top:50%;width:40%;height:40%;transform:translate(-50%,-50%);background:linear-gradient(#ff8fb1,#ff8fb1) center/100% 30% no-repeat,linear-gradient(#ff8fb1,#ff8fb1) center/30% 100% no-repeat}
+.art.hboard{background:radial-gradient(ellipse at 30% 18%,rgba(110,120,255,.26),transparent 55%),linear-gradient(165deg,#151730,#0c0d18)}
+.art.hboard i{position:absolute;left:16%;top:17%;width:68%;height:58%;border:5px solid #2a2d45;border-radius:8px;box-shadow:0 0 0 1.5px rgba(230,226,218,.35);background:linear-gradient(#3a3f5c,#3a3f5c) 52% 46%/40% 5% no-repeat,linear-gradient(#3a3f5c,#3a3f5c) 44% 62%/30% 5% no-repeat,linear-gradient(#3a3f5c,#3a3f5c) 48% 78%/36% 5% no-repeat,#f4f5fb}
+.art.hboard i::before{content:"";position:absolute;left:4%;top:8%;width:21%;height:84%;border-radius:4px;background:linear-gradient(#5b5ff0,#5b5ff0) 0 26%/100% 18% no-repeat,repeating-linear-gradient(#dfe3f1 0 15%,transparent 15% 19%)}
+.art.hboard i::after{content:"";position:absolute;left:30%;top:8%;width:66%;height:13%;background:linear-gradient(#8b5cf6,#8b5cf6) 0 0/13% 100% no-repeat,linear-gradient(#0ea5e9,#0ea5e9) 20% 0/13% 100% no-repeat,linear-gradient(#10b981,#10b981) 40% 0/13% 100% no-repeat,linear-gradient(#f43f5e,#f43f5e) 60% 0/13% 100% no-repeat,linear-gradient(#f59e0b,#f59e0b) 80% 0/13% 100% no-repeat,linear-gradient(#ec4899,#ec4899) 100% 0/13% 100% no-repeat}
+.art.chalk{background:radial-gradient(ellipse at 28% 18%,rgba(120,200,160,.22),transparent 55%),linear-gradient(165deg,#13201b,#0d110f)}
+.art.chalk i{position:absolute;left:24%;top:16%;width:52%;height:34%;border:4px solid #8a6a46;border-radius:4px;background:#24473a}
+.art.chalk i::before{content:"오늘 우리 교실은";position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font:600 14px/1 var(--mono);color:rgba(240,238,228,.9);letter-spacing:.04em}
+.art.chalk i::after{content:"";position:absolute;left:50%;top:calc(100% + 18px);width:22px;height:9px;margin-left:-11px;border-radius:2px;background:#b98a58;box-shadow:-68px 0 0 #b98a58,-34px 0 0 #b98a58,34px 0 0 #b98a58,68px 0 0 #b98a58,-68px 22px 0 #b98a58,-34px 22px 0 #b98a58,0 22px 0 #b98a58,34px 22px 0 #b98a58,68px 22px 0 #b98a58}
+/* 24 EXO-LENS — 고리 행성과 스캔 렌즈 */
+.art.orbit{background:radial-gradient(ellipse at 74% 18%,rgba(255,150,80,.28),transparent 52%),radial-gradient(circle at 18% 80%,rgba(90,200,220,.16),transparent 45%),linear-gradient(165deg,#0f1526,#07090f)}
+.art.orbit i{position:absolute;left:30%;top:24%;width:28%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 34% 30%,#ffb878,#d4552a 48%,#4a1a14 78%);box-shadow:0 0 30px rgba(255,120,60,.35)}
+.art.orbit i::before{content:"";position:absolute;left:-42%;top:38%;width:184%;height:26%;border:2.5px solid rgba(239,208,141,.75);border-radius:50%;transform:rotate(-14deg);clip-path:polygon(0 52%,100% 52%,100% 100%,0 100%)}
+.art.orbit i::after{content:"";position:absolute;left:112%;top:52%;width:62%;aspect-ratio:1;border:2px solid rgba(120,230,240,.85);border-radius:50%;background:linear-gradient(rgba(120,230,240,.85),rgba(120,230,240,.85)) center/2px 70% no-repeat,linear-gradient(rgba(120,230,240,.85),rgba(120,230,240,.85)) center/70% 2px no-repeat,rgba(120,230,240,.08);box-shadow:0 0 14px rgba(120,230,240,.35)}
 .art.claw{background:radial-gradient(ellipse at 30% 18%,rgba(124,140,255,.28),transparent 55%),linear-gradient(165deg,#161a30,#0d0e17)}
 .art.claw i{position:absolute;left:34%;top:16%;width:32%;height:68%;border:1.5px solid rgba(230,226,218,.55);border-radius:6px;background:linear-gradient(rgba(230,226,218,.55),rgba(230,226,218,.55)) no-repeat 50% 0/2px 30%,rgba(255,255,255,.04)}
 .art.claw i::before{content:"";position:absolute;left:7%;right:7%;bottom:6%;height:30%;background:radial-gradient(circle 8px at 12% 70%,#7c8cff 7px,transparent 7.6px),radial-gradient(circle 8px at 34% 72%,#ff9ec7 7px,transparent 7.6px),radial-gradient(circle 8px at 56% 70%,#6fd3a8 7px,transparent 7.6px),radial-gradient(circle 8px at 78% 72%,#ffc46b 7px,transparent 7.6px),radial-gradient(circle 8px at 24% 30%,#ffc46b 7px,transparent 7.6px),radial-gradient(circle 8px at 46% 28%,#7c8cff 7px,transparent 7.6px),radial-gradient(circle 8px at 68% 30%,#ff9ec7 7px,transparent 7.6px),radial-gradient(circle 8px at 88% 32%,#6fd3a8 7px,transparent 7.6px)}

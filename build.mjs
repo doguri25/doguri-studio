@@ -24,9 +24,9 @@ const OUT = join(CWD, 'public');
 /* 사이트 파일(index.html·assets/)이 빌드 폴더에 함께 있으면 저장소째 받은 것 → 그 파일을 기준으로 쓴다 */
 const LOCAL = !ENV.BASE_TARBALL_URL && existsSync(join(CWD, 'index.html')) && existsSync(join(CWD, 'assets'));
 const PRUNE = new Set(['.git', 'node_modules', 'public', '.vercel']);           // 저장소를 훑을 때 들어가지 않을 폴더
-/* site_patches 1~57번은 2026-11-02에 저장소 코드에 합쳤다(apps.json 카드·그림 CSS·사이트맵·쪽수·관리 화면 문구 등).
-   표에서 다시 켜져 있어도 두 번 들어가지 않게 건너뛴다. 새로 넣는 패치(58번~)는 그대로 적용된다 */
-const FOLDED_THROUGH = 57;
+/* site_patches 1~57번은 2026-11-02에, 58~63번(20~23번 카드·그 그림 CSS·사이트맵)은 2026-12-10에 저장소 코드에 합쳤다.
+   표에서 켜져 있어도 두 번 들어가지 않게 건너뛴다. 새로 넣는 패치(64번~)는 그대로 적용된다 */
+const FOLDED_THROUGH = 63;
 const LIVE = [/^data\/overrides\.json$/, /^content\/[a-z0-9-]+\.md$/];          // api/content.js 가 서빙 → 정적 파일에서 제외
 const SKIP = [/^\.github\//, /^tools\//, /^README\.md$/, /^\.gitignore$/, /^api\//, /^vercel\.json$/, /^package(-lock)?\.json$/, /^build\.mjs$/, /^\.vercel/]; // 배포 설정·문서는 공개 파일로 내보내지 않는다
 const TEXT_EXT = /\.(html|css|js|mjs|json|md|xml|txt|svg|webmanifest)$/i;
@@ -94,8 +94,17 @@ async function main() {
 
   /* 2c) 이야기별 공유 페이지 — 카카오톡·페이스북 링크 미리보기는 JS를 실행하지 않아 /project/<slug> 를 보내도 사이트 공통 제목만 보였다.
          그 주소마다 앱의 제목·한 줄 소개·대표 이미지를 <meta>에 넣은 index.html 사본을 만들어 둔다(화면과 동작은 index.html 그대로) */
+  /* 관리 화면이 고친 덮어쓰기(소개·대표 이미지·고정 순서 등) — 첫 카드 사진 미리 받기와 공유 페이지가 같이 쓴다 */
+  let ov = {};
+  try { const rows = await sb(`/rest/v1/site_content?path=eq.data/overrides.json&select=text`); if (rows && rows[0]) ov = (JSON.parse(rows[0].text) || {}).apps || {}; }
+  catch (e) { warnings.push('overrides: ' + (e && e.message || e)); }
+  try { const t = lcpPreload(ov); log('lcp preload:', t || '(none)'); }
+  catch (e) { warnings.push('lcp preload: ' + (e && e.message || e)); log('WARN', warnings.at(-1)); }
+  try { log('shelf head:', shelfHead(ov) ? 'chips·count pre-rendered' : '(skipped)'); }
+  catch (e) { warnings.push('shelf head: ' + (e && e.message || e)); log('WARN', warnings.at(-1)); }
+
   let nPages = 0;
-  try { nPages = await sharePages(warnings); log(`share pages: ${nPages}`); }
+  try { nPages = await sharePages(warnings, ov); log(`share pages: ${nPages}`); }
   catch (e) { warnings.push('share pages: ' + (e && e.message || e)); log('WARN', warnings.at(-1)); }
 
   /* 3) 도메인 치환 */
@@ -121,16 +130,66 @@ async function main() {
   log('done →', OUT);
 }
 
+/* ─── 폰 첫 화면의 가장 큰 그림(LCP) 미리 받기 ───
+   폰(≤760px)에서 첫 화면의 가장 큰 요소는 서가 첫 카드의 사진인데, site.js가 앱 목록을 받아 카드를 그린 뒤에야 요청되어
+   느린 4G에서 요청 전 대기만 5초였다(Lighthouse 모바일 LCP 7초대). 빌드 때 서가 첫 카드(site.js shelfOrder와 같은 순서, 덮어쓰기 반영)의
+   사진을 <head>에서 바로 받게 한다. 관리 화면에서 고정 순서·대표 이미지를 바꾸면 다음 배포 때 따라간다 */
+const LCP_LINK_RE = /<link rel="preload" as="image"[^>]*data-lcp>\n?/;
+function shelfOrder(list) {
+  const t = a => Date.parse(a.added || '') || 0;
+  return list.map((a, i) => ({ a, i })).sort((x, y) => {
+    const A = x.a, B = y.a, sa = A.status === 'soon' ? 1 : 0, sb = B.status === 'soon' ? 1 : 0; if (sa !== sb) return sa - sb;
+    const pa = A.pin ? 1 : 0, pb = B.pin ? 1 : 0; if (pa !== pb) return pb - pa;
+    if (pa && pb && A.pin !== B.pin) return A.pin - B.pin;
+    return (t(B) - t(A)) || (x.i - y.i);
+  }).map(x => x.a);
+}
+function lcpPreload(ov) {
+  const idxFile = join(OUT, 'index.html'), appsFile = join(OUT, 'data', 'apps.json');
+  if (!existsSync(idxFile) || !existsSync(appsFile)) return null;
+  const data = JSON.parse(readFileSync(appsFile, 'utf8'));
+  const apps = shelfOrder((data.apps || []).map(a => { const o = ov[a.slug]; return o && typeof o === 'object' ? { ...a, ...Object.fromEntries(['pin', 'thumb'].filter(k => k in o).map(k => [k, o[k]])) } : a; }));
+  const thumb = apps.length && apps[0].thumb;
+  let html = readFileSync(idxFile, 'utf8').replace(LCP_LINK_RE, '');
+  if (!thumb || !/^\/[^"<>\s]+$/.test(thumb)) { writeFileSync(idxFile, html); return null; }
+  const link = `<link rel="preload" as="image" href="${escHTML(thumb)}" fetchpriority="high" media="(max-width:760px)" data-lcp>\n`;
+  const at = html.search(/<link rel="preload" href="\/data\/apps\.json/);
+  if (at < 0) return null;
+  writeFileSync(idxFile, html.slice(0, at) + link + html.slice(at));
+  return thumb;
+}
+
+/* ─── 서가 머리(집계 줄·태그 칩)를 HTML에 미리 그려 둔다 ───
+   비어 있던 집계 줄이 채워지면 길어져 폰에서 제목 아래로 내려가고(1~2줄), 칩 줄도 늦게 채워져 그 아래 서가가 40~60px 밀렸다(폰 CLS 0.12).
+   site.js(renderChips·updateCount)와 똑같은 마크업을 같은 순서·덮어쓰기로 만들어 넣으면, 나중에 site.js가 다시 그려도 자리가 그대로다 */
+const OVK_SITE = ['works', 'summary', 'notice', 'story', 'pin', 'allowRun', 'allowDownload', 'private', 'screens', 'thumb'];   // site.js boot 의 OVK
+function shelfHead(ov) {
+  const idxFile = join(OUT, 'index.html'), appsFile = join(OUT, 'data', 'apps.json');
+  if (!existsSync(idxFile) || !existsSync(appsFile)) return false;
+  const data = JSON.parse(readFileSync(appsFile, 'utf8'));
+  const apps = shelfOrder((data.apps || []).map(a => { const o = ov[a.slug]; if (!o || typeof o !== 'object') return a; const m = { ...a }; for (const k of OVK_SITE) if (k in o) m[k] = o[k]; return m; }));
+  const cnt = t => apps.filter(a => (a.tags || []).includes(t)).length;
+  const tags = [...new Set(apps.flatMap(a => a.tags || []))].filter(t => t !== '준비 중').map((t, i) => ({ t, i, n: cnt(t) })).sort((x, y) => y.n - x.n || x.i - y.i).map(x => x.t);
+  const chips = [`<button type="button" class="chip on" data-tag="all" aria-pressed="true">전체<span class="n">${apps.length}</span></button>`, ...tags.map(t => `<button type="button" class="chip" data-tag="${escHTML(t)}" aria-pressed="false">${escHTML(t)}<span class="n">${cnt(t)}</span></button>`)].join('');
+  const soon = apps.filter(a => a.status === 'soon').length, priv = apps.filter(a => a.private && a.status !== 'soon').length, live = apps.length - soon - priv;
+  const seg = (label, n, unit) => `<span class="seg">${label} <b>${n}</b>${unit}</span>`;
+  const count = [seg('서가의 봉인', apps.length, '통'), seg('열 수 있는 이야기', live, '편'), priv ? seg('비공개', priv, '편') : '', seg('쓰는 중', soon, '편')].filter(Boolean).join(' · ');
+  const html = readFileSync(idxFile, 'utf8');
+  const out = html.replace(/<div class="count" id="count"><\/div>/, `<div class="count" id="count">${count}</div>`)
+                  .replace(/(<div class="chips" id="chips"[^>]*>)<\/div>/, `$1${chips}</div>`);
+  if (out === html) return false;
+  writeFileSync(idxFile, out); return true;
+}
+
 /* ─── 이야기별 공유 페이지 ─── */
 const escHTML = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-async function sharePages(warnings) {
+async function sharePages(warnings, ov = {}) {
   const idxFile = join(OUT, 'index.html'), appsFile = join(OUT, 'data', 'apps.json');
   if (!existsSync(idxFile) || !existsSync(appsFile)) return 0;
-  const html = readFileSync(idxFile, 'utf8');
+  const html0 = readFileSync(idxFile, 'utf8');
   const data = JSON.parse(readFileSync(appsFile, 'utf8'));
-  let ov = {};                                                            // 관리 화면이 고친 한 줄 소개·대표 이미지·작품집(site.js와 같은 덮어쓰기)
-  try { const rows = await sb(`/rest/v1/site_content?path=eq.data/overrides.json&select=text`); if (rows && rows[0]) ov = (JSON.parse(rows[0].text) || {}).apps || {}; }
-  catch (e) { warnings.push('share pages: overrides ' + (e && e.message || e)); }
+  /* 공유 주소로 바로 들어오면 첫 화면의 큰 그림은 서가 첫 카드가 아니라 그 앱의 대표 이미지(상세)·작품 표지(작품집)다 — 미리 받는 그림도 그것으로 바꾼다 */
+  const withLcp = img => html0.replace(LCP_LINK_RE, img ? `<link rel="preload" as="image" href="${escHTML(img)}" fetchpriority="high" data-lcp>\n` : '');
   const origin = `https://${SITE_HOST}`, NAME = (data.site && data.site.name) || '도구리 작업실';
   let n = 0;
   for (const a0 of data.apps || []) {
@@ -138,9 +197,9 @@ async function sharePages(warnings) {
     const a = { ...a0 }, o = ov[a.slug];
     if (o && typeof o === 'object') for (const k of ['summary', 'thumb', 'works']) if (k in o) a[k] = o[k];
     const path = `/project/${a.slug}`;
-    put(path.slice(1) + '/index.html', shareHTML(html, { url: origin + path, title: `${a.name} · ${NAME}`, desc: a.summary, image: a.thumb, size: [800, 500], alt: `${a.name} 화면` }, origin));
+    put(path.slice(1) + '/index.html', shareHTML(withLcp(a.thumb), { url: origin + path, title: `${a.name} · ${NAME}`, desc: a.summary, image: a.thumb, size: [800, 500], alt: `${a.name} 화면` }, origin));
     const works = (a.works || []).filter(w => w && Array.isArray(w.cards) && w.cards.length);
-    if (works.length) put(path.slice(1) + '/works/index.html', shareHTML(html, { url: origin + path + '/works', title: `${a.name} 작품집 · ${NAME}`, desc: `${a.name}의 작품 ${works.length}편 — 표지를 누르면 한 장씩 넘겨 읽을 수 있어요.`, image: works[0].cards[0], alt: `「${works[0].title || ''}」 표지` }, origin));
+    if (works.length) put(path.slice(1) + '/works/index.html', shareHTML(withLcp(works[0].cards[0]), { url: origin + path + '/works', title: `${a.name} 작품집 · ${NAME}`, desc: `${a.name}의 작품 ${works.length}편 — 표지를 누르면 한 장씩 넘겨 읽을 수 있어요.`, image: works[0].cards[0], alt: `「${works[0].title || ''}」 표지` }, origin));
     n++;
   }
   return n;
