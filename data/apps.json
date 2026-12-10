@@ -914,8 +914,257 @@
       "allowDownload": false
     },
     {
-      "slug": "next",
+      "slug": "oneul-class",
       "num": "20",
+      "pin": null,
+      "added": "2026-11-02T23:30:00+09:00",
+      "name": "오늘 우리 교실은",
+      "summary": "초등학교 담임교사의 하루와 한 해를 살아 보는 3D 교실 생활 시뮬레이션. 출결을 챙기고 수업을 하고, 쉬는 시간에 아이들과 이야기하고, 학교톡과 교사 PC로 업무를 처리해요.",
+      "tags": [
+        "게임",
+        "교실"
+      ],
+      "status": "live",
+      "period": "2026.09",
+      "art": "chalk",
+      "thumb": "/media/oneul-class/thumb.webp",
+      "screens": [],
+      "video": null,
+      "run": {
+        "type": "external",
+        "url": "https://doguri25.github.io/class/"
+      },
+      "altRun": null,
+      "downloads": [],
+      "notice": "학교·인물·예산은 모두 가상이고, 나이스 같은 실제 업무 시스템과 연결되지 않아요. 기록은 이 기기 브라우저에만 저장되고 설정에서 JSON 파일로 옮길 수 있어요.",
+      "facts": [
+        [
+          "하루",
+          "08:40 출근부터 16:40 퇴근까지 · 아침활동·출결·40분 수업·쉬는 시간 대화·급식·회의와 업무"
+        ],
+        [
+          "한 해",
+          "학교교육과정 확인 → 3월~다음 해 2월 203 등교일 · 입학·개학·운동회·생존수영·학예회·졸업 · 다음 학년도 배정·전근"
+        ],
+        [
+          "학생",
+          "4~28명 · 저마다의 강점·어려움·친구 관계·1인 1역 · 질문→응답→후속 대화 · 다음 해까지 이어지는 기억"
+        ],
+        [
+          "플레이",
+          "3D 교실과 특별실 · 학교톡·교사 PC · PC·휴대폰 웹 · 자동 3칸·수동 3칸 저장 · 1.0.0-beta.8"
+        ]
+      ],
+      "story": "/content/oneul-class.md",
+      "private": null,
+      "allowRun": true,
+      "allowDownload": false
+    },
+    {
+      "slug": "dasi-dialogue",
+      "num": "21",
+      "pin": null,
+      "added": "2026-11-03T12:30:00+09:00",
+      "name": "다시, 대화",
+      "summary": "관계회복 대화모임을 진행하는 교사가 가상 학생·보호자와 미리 대화해 보는 연습실. 신청서를 읽고 사전모임·본모임·사후모임을 거쳐 회고까지, 질문을 고르거나 직접 말하며 연습해요.",
+      "tags": [
+        "연수",
+        "AI"
+      ],
+      "status": "live",
+      "period": "2026.10",
+      "art": "dtalk",
+      "thumb": "/media/dasi-dialogue/thumb.webp",
+      "screens": [],
+      "video": null,
+      "run": {
+        "type": "external",
+        "url": "https://dasi-dialogue.vercel.app"
+      },
+      "altRun": null,
+      "downloads": [],
+      "notice": "사례와 인물, 신청서는 모두 창작한 연습 자료예요. 실제 학생 이름이나 사안을 넣을 필요가 없고, AI 역할 대화에 쓰는 API 키는 저장하지 않아요. 기록은 「기록 저장」을 누를 때만 이 브라우저에 남아요.",
+      "facts": [
+        [
+          "사례",
+          "창작 사례 30개(입문 5·중급 14·심화 11) · 초·중·고 · 갈등 주제 7가지 · 연습 조건 4가지"
+        ],
+        [
+          "흐름",
+          "신청서 확인 → 사전모임(안내 → 이야기 듣기) → 본모임 → 사후모임 → 회고"
+        ],
+        [
+          "질문",
+          "발문 카드 4개 고르기·다른 질문 보기 · 답변에 이어지는 선택지 · 고쳐 쓰기·직접 입력·마이크"
+        ],
+        [
+          "연결",
+          "키 없이 시나리오 체험 · Claude·Gemini·ChatGPT 내 API 키(저장 안 함) · PC·휴대폰 웹 · v0.3.1"
+        ]
+      ],
+      "story": "/content/dasi-dialogue.md",
+      "private": null,
+      "allowRun": true,
+      "allowDownload": false
+    },
+    {
+      "slug": "health-detectives",
+      "num": "22",
+      "pin": null,
+      "added": "2026-11-03T12:40:00+09:00",
+      "name": "우리 학교 건강탐정단",
+      "summary": "초등학생 탐정단이 학교 곳곳의 단서를 모아 감염병 예방을 배우는 이야기 웹 게임. 여섯 장의 본편에 조사·해결 활동·도감·장별 도전 연습이 이어져요.",
+      "tags": [
+        "게임",
+        "학습"
+      ],
+      "status": "live",
+      "period": "2026.09",
+      "art": "sleuth",
+      "thumb": "/media/health-detectives/thumb.webp",
+      "screens": [],
+      "video": null,
+      "run": {
+        "type": "external",
+        "url": "https://doguri25.github.io/gwahak/"
+      },
+      "altRun": null,
+      "downloads": [],
+      "notice": "학교·인물·관찰 자료는 모두 가상이에요. 진단이나 등교 판단은 다루지 않고 학생의 건강정보를 입력받지 않아요. 진도는 이 기기에만 남고, 설정에서 저장 파일로 옮길 수 있어요.",
+      "facts": [
+        [
+          "이야기",
+          "본편 6장 18편 · 프롤로그·에필로그 · 선택 의뢰 12 · 인물 이야기 6"
+        ],
+        [
+          "조사·활동",
+          "단서 68개 · 해결 활동 37개(조작 8종) · 드래그 없이 터치로"
+        ],
+        [
+          "도감",
+          "감염병 12 · 개념 카드 24 · 배지 16 · 조사 기록 12 · 특별 장면 8"
+        ],
+        [
+          "도전",
+          "장별 10문항 6묶음 · 장마다 1,000점 · 기기 안 연습 기록 · 글자 115~180% · v1.2.0"
+        ]
+      ],
+      "story": "/content/health-detectives.md",
+      "private": null,
+      "allowRun": true,
+      "allowDownload": false
+    },
+    {
+      "slug": "haru-ieum",
+      "num": "23",
+      "pin": null,
+      "added": "2026-11-03T12:50:00+09:00",
+      "name": "하루이음",
+      "summary": "전자칠판에 띄워 두고 하루를 운영하는 윈도우 앱. 시간표와 교시 알람, 판서, 뽑기·타이머·소음 측정·학습 약속, 급식과 날씨를 한 화면에서 다뤄요.",
+      "tags": [
+        "교실",
+        "데스크톱"
+      ],
+      "status": "live",
+      "period": "2026.09",
+      "art": "hboard",
+      "thumb": "/media/haru-ieum/thumb.webp",
+      "screens": [],
+      "video": null,
+      "run": {
+        "type": "external",
+        "url": "https://github.com/doguri25/smartboard-v2/releases/latest"
+      },
+      "altRun": null,
+      "downloads": [
+        {
+          "label": "윈도우 설치 파일 (GitHub 릴리스)",
+          "file": "https://github.com/doguri25/smartboard-v2/releases/latest",
+          "filename": "",
+          "size": ""
+        }
+      ],
+      "notice": "설치해서 쓰는 윈도우 앱이라 실행 버튼은 GitHub 릴리스(설치 파일) 페이지를 엽니다. 유료 서명이 없어 처음 설치할 때 「PC 보호」 경고가 나오면 「추가 정보 → 실행」을 눌러 주세요. 날씨·미세먼지와 유튜브 검색은 각각 API 키를 넣어야 쓸 수 있어요.",
+      "facts": [
+        [
+          "하루",
+          "오늘의 시간표·현재 교시 · 교시 알람과 음성 안내 · 퇴근 알람 · 급식(알레르기 표시)·날씨 3일 예보"
+        ],
+        [
+          "판서",
+          "TipTap 편집기 · 글꼴 5종 내장 · 표·사진·목록 · 보관·목록 · 팝업 노트"
+        ],
+        [
+          "도구",
+          "뽑기·타이머·소음 측정·주목 종·학습 약속 4단계 · 유튜브·팅커벨·아이스크림 창"
+        ],
+        [
+          "앱",
+          "윈도우 · Tauri 2 · 파일 저장(.bak 복구) · 테마 10종 · 자동 업데이트 · v2.5.2"
+        ]
+      ],
+      "story": "/content/haru-ieum.md",
+      "private": null,
+      "allowRun": true,
+      "allowDownload": true
+    },
+    {
+      "slug": "exo-lens",
+      "num": "24",
+      "pin": null,
+      "added": "2026-12-11T01:30:00+09:00",
+      "name": "EXO-LENS ARCADIA",
+      "summary": "사라진 문명이 남긴 별길을 따라 행성 14곳을 탐사하는 3D SF 게임. 생물을 스캔하고 용암 강·해일·운석을 피해 봉인 코어를 모으며, 초·중·고 수준에 맞춘 과학 노트와 퀴즈로 배워요.",
+      "tags": [
+        "게임",
+        "과학"
+      ],
+      "status": "live",
+      "period": "2026.11",
+      "art": "orbit",
+      "thumb": "/media/exo-lens/thumb.webp",
+      "screens": [
+        "/media/exo-lens/01.webp",
+        "/media/exo-lens/02.webp",
+        "/media/exo-lens/03.webp",
+        "/media/exo-lens/04.webp",
+        "/media/exo-lens/05.webp",
+        "/media/exo-lens/06.webp"
+      ],
+      "video": null,
+      "run": {
+        "type": "external",
+        "url": "https://doguri25.github.io/cosmo/"
+      },
+      "altRun": null,
+      "downloads": [],
+      "notice": "처음 열 때 게임 데이터(PC 약 250MB·휴대폰 약 180MB)를 받느라 시간이 걸려요. 한 번 받은 뒤에는 오프라인에서도 시작하고, 홈 화면에 추가하면 앱처럼 열려요. 거대한 생물이 나오는 코스믹 호러 장면이 있지만 피·고어는 없어요.",
+      "facts": [
+        [
+          "탐사",
+          "성계 3곳 · 행성 14곳 · 지역 41곳 · 행성마다 위험한 강·과학 재해·동굴 던전"
+        ],
+        [
+          "배움",
+          "초·중·고 수준 선택 · 과학 노트 54개 · 블렌더로 그린 그림 카드 43장 · 퀴즈 331문제"
+        ],
+        [
+          "세계",
+          "블렌더로 만든 생물·지형·함선 · 화산·지진·해일·운석 · 키 260m 지평선 보행자"
+        ],
+        [
+          "플레이",
+          "PC 키보드·마우스 · 휴대폰 터치 · 설치형 웹앱(오프라인 시작) · Godot 4.7 · v4.7.1"
+        ]
+      ],
+      "story": "/content/exo-lens.md",
+      "private": null,
+      "allowRun": true,
+      "allowDownload": false
+    },
+    {
+      "slug": "next",
+      "num": "25",
       "pin": null,
       "added": "2026-09-08T00:00:00+09:00",
       "name": "아직 쓰는 중",

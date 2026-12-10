@@ -24,7 +24,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- 웹폰트 CSS는 화면 그리기를 막지 않게 받는다: preload로 미리 받고 도착하면 stylesheet로 붙인다(그동안은 기기 글꼴 → display=swap으로 교체) -->
-<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&amp;family=Noto+Sans+KR:wght@400;500;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&amp;family=Noto+Sans+KR:wght@400;500;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" onload="this.onload=null;this.rel='stylesheet'" onerror="this.dataset.fail=1">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&amp;family=Noto+Sans+KR:wght@400;500;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap"></noscript>
 <link rel="stylesheet" href="/assets/css/site.css?v=202611020527">
 <!-- 앱 목록은 site.js를 기다리지 않고 CSS·JS와 함께 미리 받는다(site.js가 이 <link>의 주소를 그대로 요청해 미리 받은 응답을 쓴다) -->
@@ -85,7 +85,15 @@
     <div class="chips" id="chips" role="group" aria-label="태그로 거르기"></div>
     <div class="board-wrap" id="boardWrap">
       <svg class="thread" id="thread" aria-hidden="true"></svg>
-      <div class="grid" id="grid" aria-busy="true"><!-- 앱 목록이 오기 전 자리 잡기(레이아웃이 밀리지 않게) — site.js가 진짜 카드로 바꾼다 -->
+      <div class="grid" id="grid" aria-busy="true"><!-- 앱 목록이 오기 전 자리 잡기(레이아웃이 밀리지 않게) — site.js가 진짜 카드로 바꾼다. 첫 쪽 카드 수(PC 12 · 폰 5, site.css)만큼 둔다: 4장뿐이면 PC에서 서가가 한 줄→세 줄로 자라며 아래 안개까지 크게 밀려 CLS가 0.7까지 올랐다 -->
+        <article class="file skel" aria-hidden="true"><div class="inner"><div class="photo"></div><div class="meta"><h3></h3><p></p><div class="tags"><span>&nbsp;</span></div></div><div class="acts"><span class="btn line">&nbsp;</span></div></div></article>
+        <article class="file skel" aria-hidden="true"><div class="inner"><div class="photo"></div><div class="meta"><h3></h3><p></p><div class="tags"><span>&nbsp;</span></div></div><div class="acts"><span class="btn line">&nbsp;</span></div></div></article>
+        <article class="file skel" aria-hidden="true"><div class="inner"><div class="photo"></div><div class="meta"><h3></h3><p></p><div class="tags"><span>&nbsp;</span></div></div><div class="acts"><span class="btn line">&nbsp;</span></div></div></article>
+        <article class="file skel" aria-hidden="true"><div class="inner"><div class="photo"></div><div class="meta"><h3></h3><p></p><div class="tags"><span>&nbsp;</span></div></div><div class="acts"><span class="btn line">&nbsp;</span></div></div></article>
+        <article class="file skel" aria-hidden="true"><div class="inner"><div class="photo"></div><div class="meta"><h3></h3><p></p><div class="tags"><span>&nbsp;</span></div></div><div class="acts"><span class="btn line">&nbsp;</span></div></div></article>
+        <article class="file skel" aria-hidden="true"><div class="inner"><div class="photo"></div><div class="meta"><h3></h3><p></p><div class="tags"><span>&nbsp;</span></div></div><div class="acts"><span class="btn line">&nbsp;</span></div></div></article>
+        <article class="file skel" aria-hidden="true"><div class="inner"><div class="photo"></div><div class="meta"><h3></h3><p></p><div class="tags"><span>&nbsp;</span></div></div><div class="acts"><span class="btn line">&nbsp;</span></div></div></article>
+        <article class="file skel" aria-hidden="true"><div class="inner"><div class="photo"></div><div class="meta"><h3></h3><p></p><div class="tags"><span>&nbsp;</span></div></div><div class="acts"><span class="btn line">&nbsp;</span></div></div></article>
         <article class="file skel" aria-hidden="true"><div class="inner"><div class="photo"></div><div class="meta"><h3></h3><p></p><div class="tags"><span>&nbsp;</span></div></div><div class="acts"><span class="btn line">&nbsp;</span></div></div></article>
         <article class="file skel" aria-hidden="true"><div class="inner"><div class="photo"></div><div class="meta"><h3></h3><p></p><div class="tags"><span>&nbsp;</span></div></div><div class="acts"><span class="btn line">&nbsp;</span></div></div></article>
         <article class="file skel" aria-hidden="true"><div class="inner"><div class="photo"></div><div class="meta"><h3></h3><p></p><div class="tags"><span>&nbsp;</span></div></div><div class="acts"><span class="btn line">&nbsp;</span></div></div></article>
