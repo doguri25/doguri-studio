@@ -1163,8 +1163,114 @@
       "allowDownload": false
     },
     {
-      "slug": "next",
+      "slug": "pictograph-ops",
       "num": "25",
+      "pin": null,
+      "added": "2026-12-13T21:00:00+09:00",
+      "name": "그림그래프 대작전",
+      "summary": "방과 후 해결사 3인방과 동네 사건을 풀며 그림그래프를 배우는 초등 3학년 수학 비주얼노벨 게임. 제보를 모아 조사 표를 채우고, 큰 그림·작은 그림으로 그래프를 그려 추리 문제를 풀어요.",
+      "tags": [
+        "게임",
+        "수학"
+      ],
+      "status": "live",
+      "period": "2026.12",
+      "art": "pgraph",
+      "thumb": "/media/pictograph-ops/thumb.webp",
+      "screens": [
+        "/media/pictograph-ops/01.webp",
+        "/media/pictograph-ops/02.webp",
+        "/media/pictograph-ops/03.webp",
+        "/media/pictograph-ops/04.webp",
+        "/media/pictograph-ops/05.webp"
+      ],
+      "video": null,
+      "run": {
+        "type": "external",
+        "url": "https://doguri25.github.io/pictograph-ops/"
+      },
+      "altRun": null,
+      "downloads": [],
+      "notice": "에피소드를 시작할 때마다 숫자가 새로 바뀌어 여러 번 풀 수 있어요. 진행 기록과 최고 점수는 이 기기 브라우저에만 저장돼요.",
+      "facts": [
+        [
+          "대상",
+          "초등 3학년 수학 6단원 그림그래프 · 비주얼노벨"
+        ],
+        [
+          "작전",
+          "30초 튜토리얼 + 에피소드 4개(급식실·빵집·공원·도서관) · 스토리 → 데이터 수집 → 그림그래프 → 추리"
+        ],
+        [
+          "그림",
+          "큰 그림·작은 그림 10·1에서 100·10·1까지 · 에피소드마다 숫자가 새로 바뀜"
+        ],
+        [
+          "기록",
+          "콤보 점수 · 만점 대비 S~C 랭크 카드(이미지 저장) · 브라우저에 진행 저장 · v1.2"
+        ]
+      ],
+      "story": "/content/pictograph-ops.md",
+      "private": null,
+      "allowRun": true,
+      "allowDownload": false
+    },
+    {
+      "slug": "safe-guardians",
+      "num": "26",
+      "pin": null,
+      "added": "2026-12-13T21:10:00+09:00",
+      "name": "세이프 가디언즈",
+      "summary": "3학년 방역수사대가 학교 곳곳의 단서를 모아 감염병이 어느 길로 번졌는지 가려내는 초등 3학년 과학 추리·방탈출 게임. 접촉·호흡기·매개체 전파를 네 챕터에 걸쳐 조사해요.",
+      "tags": [
+        "게임",
+        "과학"
+      ],
+      "status": "live",
+      "period": "2026.12",
+      "art": "vshield",
+      "thumb": "/media/safe-guardians/thumb.webp",
+      "screens": [
+        "/media/safe-guardians/01.webp",
+        "/media/safe-guardians/02.webp",
+        "/media/safe-guardians/03.webp",
+        "/media/safe-guardians/04.webp",
+        "/media/safe-guardians/05.webp"
+      ],
+      "video": null,
+      "run": {
+        "type": "external",
+        "url": "https://doguri25.github.io/safe-guardians/"
+      },
+      "altRun": null,
+      "downloads": [],
+      "notice": "태블릿 가로 화면에서 가장 크게 보이고, 휴대폰·PC에서도 할 수 있어요. 챕터 클리어와 최고 점수는 이 기기 브라우저에만 저장돼요.",
+      "facts": [
+        [
+          "대상",
+          "초등 3학년 과학 감염병 단원 · 추리·방탈출 · 태블릿 터치에 맞춤"
+        ],
+        [
+          "챕터",
+          "접촉·호흡기·매개체 전파 세 챕터 + 마지막 방역선 · 교실 → 급식실 → 보건실 복도"
+        ],
+        [
+          "수사",
+          "사물함 자물쇠·스캐너·증상 차트 · 함정 단서 · 챕터마다 분기 선택 2번·돌발 이벤트 2번 · 15초 타임어택"
+        ],
+        [
+          "기록",
+          "최종 추리 3단계 · 만점 대비 S~C 랭크 성적표 · 브라우저에 진행 저장 · v1.1"
+        ]
+      ],
+      "story": "/content/safe-guardians.md",
+      "private": null,
+      "allowRun": true,
+      "allowDownload": false
+    },
+    {
+      "slug": "next",
+      "num": "27",
       "pin": null,
       "added": "2026-09-08T00:00:00+09:00",
       "name": "아직 쓰는 중",
