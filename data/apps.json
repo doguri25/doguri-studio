@@ -1269,8 +1269,63 @@
       "allowDownload": false
     },
     {
-      "slug": "next",
+      "slug": "markdown-academy",
       "num": "27",
+      "pin": null,
+      "added": "2026-12-19T16:30:00+09:00",
+      "name": "스크립트 길드: 마크다운 아카데미",
+      "summary": "네 명의 길드 동료와 이야기를 따라가며 문단·제목부터 GFM 표·체크리스트, GitHub Alerts, 실무 README와 접근성까지 직접 써 보며 익히는 비주얼노벨 마크다운 학습 앱.",
+      "tags": [
+        "학습",
+        "코딩"
+      ],
+      "status": "live",
+      "period": "2026.12",
+      "art": "mdquill",
+      "thumb": "/media/markdown-academy/thumb.webp",
+      "screens": [
+        "/media/markdown-academy/01.webp",
+        "/media/markdown-academy/02.webp",
+        "/media/markdown-academy/03.webp",
+        "/media/markdown-academy/04.webp",
+        "/media/markdown-academy/05.webp",
+        "/media/markdown-academy/06.webp",
+        "/media/markdown-academy/07.webp"
+      ],
+      "video": null,
+      "run": {
+        "type": "external",
+        "url": "https://doguri25.github.io/markdown-academy/"
+      },
+      "altRun": null,
+      "downloads": [],
+      "notice": "PC·태블릿·휴대폰 모두 돼요. 숫자 4자리 PIN만 정하면 다른 기기에서도 기록이 이어지고, 호칭은 적지 않아도 되고 이메일 같은 개인정보는 묻지 않아요.",
+      "facts": [
+        [
+          "대상",
+          "마크다운을 처음 쓰는 학생부터 문서를 다듬는 실무자까지 · 해설을 상세/핵심 요약 중에 고름"
+        ],
+        [
+          "과정",
+          "프롤로그 + 6챕터 · 31스테이지 · 챕터마다 마지막은 심사 스테이지"
+        ],
+        [
+          "실습",
+          "편집기 + 실시간 결과 미리보기 · 스테이지마다 단서 3개 · 문서 봉인 검증(Ctrl/Cmd+Enter) · 별점과 등급"
+        ],
+        [
+          "도구",
+          "문법 도감 23항목 · 자유 연습장(.md 저장) · A4 치트시트·워크시트·오답 노트·수료증 출력 · 4자리 PIN 기기 연동"
+        ]
+      ],
+      "story": "/content/markdown-academy.md",
+      "private": null,
+      "allowRun": true,
+      "allowDownload": false
+    },
+    {
+      "slug": "next",
+      "num": "28",
       "pin": null,
       "added": "2026-09-08T00:00:00+09:00",
       "name": "아직 쓰는 중",
