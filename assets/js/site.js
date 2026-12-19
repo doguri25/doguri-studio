@@ -10,6 +10,7 @@ const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelect
 const osReduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const motionPref=(()=>{ try{ return localStorage.getItem('dgr-motion'); }catch(e){ return null; } })();
 const reduced=motionPref==='off';
+const INQUIRY=!!document.querySelector('meta[name="dgr-inquiry"][content="on"]');   // 편지 칸(구글 시트 + Gmail) 켜짐 — build.mjs가 INQUIRY_URL을 보고 넣는다
 document.documentElement.classList.toggle('reduce',reduced);
 const fine=matchMedia('(hover:hover) and (pointer:fine)').matches;
 /* 포커스 테두리는 키보드(Tab)로 움직일 때만: 마우스·터치로 누르거나 화면을 열고 닫으며 스크립트가 포커스를 옮길 때
@@ -266,7 +267,7 @@ function fillDossier(app){
   shotEls.forEach((s,i)=>{ s.setAttribute('role','button'); s.addEventListener('click',()=>openLb(lbItems,i,s)); s.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); s.click(); } }); });
   renderWorks(app);
   $('#dStory').innerHTML='<p class="loading">봉인을 뜯는 중…</p>'; loadStory(app).then(h=>{ if(current&&current.slug===app.slug) $('#dStory').innerHTML=h; });
-  $('#dFb').href=feedbackURL(app); if(SITE.feedbackForm){ $('#dFb').target='_blank'; $('#dFb').rel='noopener'; }
+  if(INQUIRY){ $('#dFb').href='#letter'; $('#dFb').removeAttribute('target'); } else { $('#dFb').href=feedbackURL(app); if(SITE.feedbackForm){ $('#dFb').target='_blank'; $('#dFb').rel='noopener'; } }
   setPage(pageOf(app));
 }
 function cardOf(slug){ return $(`.file[data-slug="${CSS.escape(slug)}"]`,grid); }
@@ -411,16 +412,55 @@ $('#aboutBtn').addEventListener('click',e=>{e.preventDefault();openAbout();}); $
 about.addEventListener('click',e=>{ if(e.target===about) closeAbout(); });
 $('#aGo').addEventListener('click',()=>{ closeAbout(); });
 $('#nameCard').addEventListener('click',()=>$('#nameCard').classList.toggle('flip'));
-const fbClick=e=>{ if(!SITE.feedbackForm){ e.preventDefault(); toast('편지함(의견 폼)은 아직 준비 중입니다.'); } };
+const fbClick=e=>{ if(INQUIRY){ e.preventDefault(); openLetter(e.currentTarget.id==='dFb'?current:null); return; } if(!SITE.feedbackForm){ e.preventDefault(); toast('편지함(의견 폼)은 아직 준비 중입니다.'); } };
 $('#aFb').addEventListener('click',fbClick); $('#fbLink').addEventListener('click',fbClick); $('#dFb').addEventListener('click',fbClick);
 $('#fxBtn').addEventListener('click',()=>{ store.set('dgr-motion',reduced?'on':'off'); toast(reduced?'효과를 켭니다…':'효과를 끕니다…'); setTimeout(()=>location.reload(),350); });
 $('#fxBtn').title=reduced?'화면 효과 켜기':'화면 효과 끄기'; $('#fxBtn span').textContent=reduced?'효과 꺼짐':'효과';
 if(osReduced&&motionPref===null&&!store.get('dgr-motion-hint')){ store.set('dgr-motion-hint','1'); setTimeout(()=>toast('기기에 「움직임 줄이기」가 켜져 있어요. 어지러우면 위의 ✦ 효과 버튼으로 끌 수 있습니다.'),3200); }
 $('#brand').addEventListener('click',e=>{ e.preventDefault(); if(current) closeCase(); if(!about.hidden) closeAbout(); scrollTo({top:0,behavior:reduced?'auto':'smooth'}); });
+/* ═══════════════ 편지 보내기(문의 칸) ═══════════════
+   이름·연락처·관련 이야기·내용을 /api/inquiry 로 보내면, 그 함수가 내 구글 앱스크립트 웹 앱으로 넘겨 시트에 한 줄을 쌓고 Gmail로 알린다.
+   빌드가 Vercel 환경 변수 INQUIRY_URL을 보고 <meta name="dgr-inquiry" content="on">을 넣었을 때만 켠다 — 없으면 예전처럼 구글 설문지로 간다.
+   닫아도 적던 글은 남겨 두고(실수로 닫았을 때), 보내기에 성공했을 때만 비운다 */
+const letter=$('#letter'), lForm=$('#lForm'), lSend=$('#lSend'), lSt=$('#lSt');
+let letterFilled=false, letterSending=false;
+function letterCnt(){ $('#lCnt').textContent=$('#lMsg').value.length+' / 2000'; }
+function openLetter(app){
+  if(!letterFilled){ letterFilled=true; $('#lApp').insertAdjacentHTML('beforeend',APPS.filter(a=>a.status!=='soon').map(a=>`<option value="${esc(a.name)}">${esc(a.num)} · ${esc(a.name)}</option>`).join('')); }
+  if(app) $('#lApp').value=app.name;
+  $('#lBody').hidden=false; $('#lDone').hidden=true; lSt.textContent=''; lSt.className='l-st'; letterCnt();
+  letter.hidden=false; document.body.classList.add('lock'); requestAnimationFrame(()=>letter.classList.add('on'));
+  focusAfter($('#lName').value?$('#lMsg'):$('#lName'));
+}
+function closeLetter(){ if(letter.hidden) return; letter.classList.remove('on');
+  setTimeout(()=>{ letter.hidden=true; if(about.hidden&&dossier.hidden&&gallery.hidden) document.body.classList.remove('lock'); },300); }
+$('#lClose').addEventListener('click',closeLetter); $('#lDoneClose').addEventListener('click',closeLetter);
+letter.addEventListener('click',e=>{ if(e.target===letter) closeLetter(); });
+$('#lAgain').addEventListener('click',()=>{ $('#lDone').hidden=true; $('#lBody').hidden=false; $('#lName').focus(); });
+$('#lMsg').addEventListener('input',letterCnt);
+lForm.addEventListener('input',e=>{ if(e.target.getAttribute('aria-invalid')){ e.target.removeAttribute('aria-invalid'); lSt.textContent=''; lSt.className='l-st'; } });
+lForm.addEventListener('submit',async e=>{ e.preventDefault(); if(letterSending) return;
+  const name=$('#lName'), msg=$('#lMsg'), agree=$('#lAgree');
+  const bad=(el,t)=>{ el.setAttribute('aria-invalid','true'); lSt.textContent=t; lSt.className='l-st err'; el.focus(); };
+  if(!name.value.trim()) return bad(name,'이름을 적어 주세요.');
+  if(!msg.value.trim()) return bad(msg,'문의 내용을 적어 주세요.');
+  if(!agree.checked) return bad(agree,'개인정보를 모으는 데 동의해야 보낼 수 있어요.');
+  letterSending=true; lSend.disabled=true; lSend.textContent='보내는 중…'; lSt.textContent=''; lSt.className='l-st';
+  try{
+    const r=await fetch('/api/inquiry',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',
+      body:JSON.stringify({name:name.value,contact:$('#lContact').value,app:$('#lApp').value,message:msg.value,website:$('#lWeb').value,agree:true,page:location.pathname})});
+    let j={}; try{ j=await r.json(); }catch(x){}
+    if(!(r.ok&&j.ok)) throw new Error(j.error||'편지를 보내지 못했어요. ('+r.status+')');
+    lForm.reset(); letterCnt(); $('#lBody').hidden=true; $('#lDone').hidden=false; $('#lDoneClose').focus();
+  }catch(err){
+    const m=err instanceof TypeError?'인터넷 연결을 확인하고 다시 보내 주세요.':(err.message||'편지를 보내지 못했어요.');
+    lSt.className='l-st err'; lSt.innerHTML=esc(m)+(SITE.feedbackForm?` <a href="${esc(feedbackURL())}" target="_blank" rel="noopener">설문지로 남기기</a>`:'');
+  }finally{ letterSending=false; lSend.disabled=false; lSend.textContent='보내기'; } });
+
 /* ═══════════════ 겹(오버레이) 포커스 관리 ═══════════════
    맨 위 겹만 조작되도록 나머지(헤더·본문·푸터·아래 겹)는 inert — Tab이 뒤 화면으로 새지 않고, 화면 낭독기도 맨 위 겹만 읽는다.
    위 겹이 닫히면 아래 겹에서 마지막으로 머물던 곳으로, 모두 닫히면 겹을 열기 전 자리로 포커스를 돌려준다. hidden 속성 변화만 지켜보므로 여는/닫는 함수는 손대지 않았다 */
-const LAYERS=[[viewer,80],[lb,70],[about,50],[gallery,44],[dossier,40]].map(([el,z])=>({el,z,last:null}));
+const LAYERS=[[viewer,80],[lb,70],[letter,55],[about,50],[gallery,44],[dossier,40]].map(([el,z])=>({el,z,last:null}));
 const BACKDROP=['#top','main','footer'].map(s=>$(s)).filter(Boolean);
 let topLayer=null, baseFocus=null;
 document.addEventListener('focusin',e=>{ const l=LAYERS.find(l=>l.el.contains(e.target)); if(l) l.last=e.target; else if(e.target!==document.body) baseFocus=e.target; });
@@ -447,6 +487,7 @@ const typing=t=>!!(t&&t.closest&&t.closest('input,textarea,select,video,audio,[c
 addEventListener('keydown',e=>{
   if(!viewer.hidden){ if(e.key==='Escape') closeViewer(); else if(e.key==='ArrowRight'||e.key===' '||e.key==='Enter'&&e.target===vStage){ e.preventDefault(); vStep(1); } else if(e.key==='ArrowLeft'){ e.preventDefault(); vStep(-1); } return; }
   if(!lb.hidden&&LB&&!LB.closing){ if(e.key==='Escape') closeLb(); else if(e.key==='ArrowRight'){ e.preventDefault(); lbStep(1); } else if(e.key==='ArrowLeft'){ e.preventDefault(); lbStep(-1); } return; }
+  if(!letter.hidden){ if(e.key==='Escape') closeLetter(); return; }
   if(e.key==='Escape'){ if(!gallery.hidden) closeGallery(); else if(current) closeCase(); else if(!about.hidden) closeAbout(); return; }
   /* 상세에서 ← → 로 이전·다음 이야기 (Alt+←는 브라우저 뒤로 가기라 건드리지 않는다) */
   if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&current&&gallery.hidden&&about.hidden&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!typing(e.target)){ e.preventDefault(); step(e.key==='ArrowRight'?1:-1); } });
@@ -567,7 +608,7 @@ async function boot(){
   }
   if(!(window.CSS&&CSS.supports&&CSS.supports('scrollbar-gutter','stable'))){ const sbw=innerWidth-document.documentElement.clientWidth; if(sbw>0) document.documentElement.style.setProperty('--sbw',sbw+'px'); }
   /* 편지 보내기(푸터·소개): 폼 주소를 실제로 링크에 채운다 — 전에는 href="#"인 채라 눌러도 아무 일이 없었다 */
-  const fb=feedbackURL(); ['#fbLink','#aFb'].forEach(id=>{ const a=$(id); if(!a) return; a.href=fb; if(SITE.feedbackForm){ a.target='_blank'; a.rel='noopener'; } });
+  const fb=INQUIRY?'#letter':feedbackURL(); ['#fbLink','#aFb'].forEach(id=>{ const a=$(id); if(!a) return; a.href=fb; if(INQUIRY) return; if(SITE.feedbackForm){ a.target='_blank'; a.rel='noopener'; } });
   const board=$('#apps'), wait=!!(document.fonts&&PAGE()!==5); if(wait) board.classList.add('font-wait');
   renderWhispers(); renderCards(); renderChips(); updateCount(); grid.removeAttribute('aria-busy');
   setPage(); injectListLd();

@@ -6,7 +6,8 @@
      2) 덮어쓰기:   Supabase 표 site_files 의 파일들을 그 위에 덮는다(큰 파일은 part로 나눠 저장)
      3) 살아 있는 내용(data/overrides.json, content/*.md)은 public/ 에서 빼고 api/content.js 가 Supabase에서 실시간으로 내보낸다
      4) 도메인 치환(OLD_HOST → SITE_HOST; 기본은 둘 다 doguri-studio.vercel.app 이라 생략됨), 자산 주소에 빌드 스탬프(?v=)를 새로 찍는다
-   환경변수(선택): BASE_REF(묶음만 올릴 때) · SUPABASE_URL · SUPABASE_ANON_KEY · SITE_HOST  (없으면 아래 기본값) */
+   환경변수(선택): BASE_REF(묶음만 올릴 때) · SUPABASE_URL · SUPABASE_ANON_KEY · SITE_HOST  (없으면 아래 기본값)
+                  · INQUIRY_URL(편지 보내기 → 구글 앱스크립트 웹 앱. 있으면 사이트 안 편지 칸을 켠다 — api/inquiry.js) */
 import { mkdirSync, writeFileSync, rmSync, existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { gunzipSync } from 'node:zlib';
@@ -100,6 +101,10 @@ async function main() {
   catch (e) { warnings.push('overrides: ' + (e && e.message || e)); }
   try { const t = lcpPreload(ov); log('lcp preload:', t || '(none)'); }
   catch (e) { warnings.push('lcp preload: ' + (e && e.message || e)); log('WARN', warnings.at(-1)); }
+  /* 편지 칸 스위치: INQUIRY_URL(Vercel 환경 변수)이 있으면 index.html에 표시를 넣고, site.js가 그걸 보고 「편지 보내기」를 사이트 안 문의 칸으로 연다.
+     주소 자체는 넣지 않는다(api/inquiry.js만 안다). 환경 변수를 바꾸면 다시 배포해야 반영된다 — 함수도 마찬가지 */
+  try { const idx = join(OUT, 'index.html'); if (ENV.INQUIRY_URL && existsSync(idx)) { const h = readFileSync(idx, 'utf8'); if (!h.includes('<meta name="dgr-inquiry" content="on">')) writeFileSync(idx, h.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="dgr-inquiry" content="on">')); } log('inquiry:', ENV.INQUIRY_URL ? 'on' : 'off (Google Form)'); }
+  catch (e) { warnings.push('inquiry flag: ' + (e && e.message || e)); }
   try { log('shelf head:', shelfHead(ov) ? 'chips·count pre-rendered' : '(skipped)'); }
   catch (e) { warnings.push('shelf head: ' + (e && e.message || e)); log('WARN', warnings.at(-1)); }
 
@@ -126,7 +131,7 @@ async function main() {
     if (t !== s) { writeFileSync(file, t); nStamp++; }
   }
   log(`rewritten text files: host ${nHost}, stamp ${nStamp} (${[...vers].map(([p, v]) => p.split('/').pop() + '@' + v).join(' ')})`);
-  writeFileSync(join(OUT, '_build.json'), JSON.stringify({ base, stamp, versions: Object.fromEntries(vers), at: new Date().toISOString(), node: process.version, overrides: nOver, deleted: nDel, patches: patches.length, patchesSkipped: bad, sharePages: nPages, warnings }, null, 2));
+  writeFileSync(join(OUT, '_build.json'), JSON.stringify({ base, stamp, versions: Object.fromEntries(vers), at: new Date().toISOString(), node: process.version, inquiry: !!ENV.INQUIRY_URL, overrides: nOver, deleted: nDel, patches: patches.length, patchesSkipped: bad, sharePages: nPages, warnings }, null, 2));
   log('done →', OUT);
 }
 
