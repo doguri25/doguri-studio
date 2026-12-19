@@ -171,6 +171,29 @@
   <div class="v-end" id="vEnd" hidden><span class="k">THE END</span><b id="vEndTitle"></b><p>여기까지가 이번 이야기입니다.</p><div class="row"><button type="button" class="btn line" id="vAgain">처음부터 다시</button><button type="button" class="btn gold" id="vClose2">서가로 돌아가기</button></div></div>
 </div>
 <div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="장면 크게 보기"><span class="cnt" id="lbCnt"></span><button type="button" class="x" id="lbX">닫기 ✕</button><div class="frame" id="lbFrame"></div><button type="button" class="v-nav prev" id="lbPrev" aria-label="이전 장면">‹</button><button type="button" class="v-nav next" id="lbNext" aria-label="다음 장면">›</button></div>
+<!-- 편지 보내기: 이름·연락처·내용 → /api/inquiry → 구글 시트 한 줄 + Gmail 알림. 빌드가 INQUIRY_URL을 보고 편지 칸 스위치 메타를 넣었을 때만 쓰고, 아니면 구글 설문지로 간다 -->
+<div class="letter" id="letter" hidden role="dialog" aria-modal="true" aria-labelledby="lTitle">
+  <form class="l-card" id="lForm" novalidate>
+    <button type="button" class="x" id="lClose">닫기 ✕</button>
+    <span class="k">A LETTER TO THE STUDIO</span>
+    <h2 id="lTitle">편지 보내기</h2>
+    <div class="l-body" id="lBody">
+      <p class="l-lead">궁금한 점, 고쳤으면 하는 점, 함께 하고 싶은 일을 적어 주세요. 확인하는 대로 답장드릴게요.</p>
+      <label class="f"><span class="lab">이름 <em>필수</em></span><input name="name" id="lName" maxlength="50" autocomplete="name" required></label>
+      <label class="f"><span class="lab">연락처 <i>선택 · 답장 받을 이메일이나 전화번호</i></span><input name="contact" id="lContact" maxlength="100" autocomplete="email"></label>
+      <label class="f"><span class="lab">어떤 이야기에 대해 <i>선택</i></span><select name="app" id="lApp"><option value="">사이트 전체 · 기타</option></select></label>
+      <label class="f"><span class="lab">문의 내용 <em>필수</em></span><textarea name="message" id="lMsg" rows="6" maxlength="2000" required></textarea><small class="cnt" id="lCnt" aria-hidden="true">0 / 2000</small></label>
+      <div class="hp" aria-hidden="true"><label>웹사이트<input name="website" id="lWeb" tabindex="-1" autocomplete="off"></label></div>
+      <label class="agree"><input type="checkbox" name="agree" id="lAgree" required><span>문의에 답하기 위해 이름 · 연락처 · 문의 내용을 모으고, 답변 뒤 한 달 안에 지웁니다. 이에 동의합니다.</span></label>
+      <div class="l-acts"><button type="submit" class="btn gold" id="lSend">보내기</button><p class="l-st" id="lSt" role="status" aria-live="polite"></p></div>
+    </div>
+    <div class="l-done" id="lDone" hidden>
+      <p class="seal-ok" aria-hidden="true">D</p>
+      <p><b>편지를 보냈어요.</b> 확인하는 대로 답장드릴게요.</p>
+      <div class="l-acts"><button type="button" class="btn line" id="lDoneClose">닫기</button><button type="button" class="btn line" id="lAgain">한 통 더 쓰기</button></div>
+    </div>
+  </form>
+</div>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="/assets/js/site.js?v=202611020527" defer></script>
