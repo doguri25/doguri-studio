@@ -133,7 +133,7 @@ main{position:relative;z-index:1}
 .hero h1 em{font-style:normal;color:var(--gold)}
 body.go .hero h1 .lt{animation:rise .8s var(--ease) both;animation-delay:calc(var(--i)*55ms)}
 @keyframes rise{from{opacity:0;transform:translateY(.5em) rotate(3deg);filter:blur(8px)}to{opacity:1;transform:none;filter:blur(0)}}
-.hero p.lead{position:relative;z-index:2;margin-top:22px;max-width:34em;color:var(--paper-2);font-size:clamp(14px,1.6vw,17px);line-height:1.8}
+.hero p.lead{position:relative;z-index:2;margin-top:22px;max-width:34em;color:var(--paper-2);font-size:clamp(14px,1.6vw,17px);line-height:1.8;word-break:keep-all}
 body.go .hero p.lead,body.go .hero .cta{animation:fade .9s .55s var(--ease) both}
 @keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .hero .cta{position:relative;z-index:2;margin-top:30px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
