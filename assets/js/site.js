@@ -108,11 +108,13 @@ const grid=$('#grid'), chipsEl=$('#chips'); let tag='all';
 const rots=[-1.6,1.1,-0.8,1.4,-1.2,0.9];
 function renderCards(){
   const firstRow=PAGE()===5?1:4;   // 첫 화면에 들어오는 카드(폰 1장 · PC 첫 줄)는 사진을 미루지 않는다
+  /* 첫 쪽(PC 12통·폰 5통) 밖의 카드는 처음부터 접어서 넣는다 — 전부 펼쳐 넣고 곧이어 접으면, 그 사이에 자리를 재는 코드(칩 줄 폭)가
+     보이지도 않을 카드까지 배치를 계산하게 해 폰에서 0.5초 가까이 멈췄다. 앱이 늘수록 길어지던 시간이다 */
   grid.innerHTML=APPS.map((a,i)=>`
-  <article class="file ${a.status==='soon'?'soon':''}" data-slug="${esc(a.slug)}" data-tags="${esc(a.tags.join('|'))}" data-private="${a.private?1:0}" style="--rot:${rots[i%rots.length]}deg;--vt:file-${esc(a.slug)}"><div class="inner">
+  <article class="file ${a.status==='soon'?'soon':''}${i<shown?'':' paged'}" ${i<shown?'':'hidden'} data-slug="${esc(a.slug)}" data-tags="${esc(a.tags.join('|'))}" data-private="${a.private?1:0}" style="--rot:${rots[i%rots.length]}deg;--vt:file-${esc(a.slug)}"><div class="inner">
     <i class="seal" aria-hidden="true">D</i>
     <span class="tab">${a.status==='soon'?'UNWRITTEN':(a.private?'PRIVATE · ':'SEALED · ')+esc(a.num)}</span>
-    <div class="photo"><i class="tape l"></i><i class="tape r"></i>${visHTML(a,null,i===0?'high':i<firstRow?'eager':'')}<div class="lens" aria-hidden="true">${visHTML(a)}</div></div>
+    <div class="photo"><i class="tape l"></i><i class="tape r"></i>${visHTML(a,null,i===0?'high':i<firstRow?'eager':'')}${fine&&!reduced?'<div class="lens" aria-hidden="true"></div>':''}</div>
     <div class="meta"><h3><span class="num">${esc(a.num)}</span>${a.status==='soon'?esc(a.name):`<a class="case-link" href="/project/${esc(a.slug)}">${esc(a.name)}</a>`}</h3><p>${esc(a.summary)}</p><div class="tags">${a.tags.map(t=>`<span>${esc(t)}</span>`).join('')}</div></div>
     <div class="acts">${a.cardButton==='works'&&validWorks(a).length?`<a class="btn gold run" href="/project/${esc(a.slug)}/works" role="button">작품 보기</a>`:runLink(a,'실행','run')}<button type="button" class="btn line dl" ${canDl(a)||a.private?'':'disabled'} ${a.downloads&&a.downloads.length&&a.allowDownload===false?'title="지금은 내려받을 수 없어요"':''}>다운로드</button></div>
     <span class="stamp" aria-hidden="true">${a.status==='soon'?'아직 봉인 중':a.private?'비공개 · 열람만':'봉인을 뜯어 보세요'}</span>
@@ -188,15 +190,15 @@ function revealCards(){
 
 /* 카드 인터랙션 */
 function bindCard(card){
-  const app=APPS.find(a=>a.slug===card.dataset.slug); const photo=$('.photo',card), lens=$('.lens',card), lensVis=$('.vis',lens);
+  const app=APPS.find(a=>a.slug===card.dataset.slug); const photo=$('.photo',card), lens=$('.lens',card); let lensVis=null;   // 월광경 속 그림은 처음 올려다볼 때 만든다(카드마다 사본을 미리 두지 않는다)
   if(fine&&!reduced){
     card.addEventListener('pointerenter',()=>{ card._r=card.getBoundingClientRect(); });
     card.addEventListener('pointermove',e=>{ if(card.classList.contains('soon'))return; const r=card._r||card.getBoundingClientRect(); const x=(e.clientX-r.left)/r.width, y=(e.clientY-r.top)/r.height;
       card.style.setProperty('--rx',((y-.5)*-7).toFixed(2)+'deg'); card.style.setProperty('--ry',((x-.5)*9).toFixed(2)+'deg'); card.classList.add('tilt'); });
     card.addEventListener('pointerleave',()=>{ card.style.setProperty('--rx','0deg'); card.style.setProperty('--ry','0deg'); card.classList.remove('tilt'); photo.classList.remove('zoom'); });
-    photo.addEventListener('pointerenter',()=>{ if(card.classList.contains('soon')) return; photo.classList.add('zoom'); const r=photo.getBoundingClientRect(); lensVis.style.width=r.width+'px'; lensVis.style.height=r.height+'px'; photo._r=r; });
+    photo.addEventListener('pointerenter',()=>{ if(card.classList.contains('soon')) return; if(!lensVis){ lens.innerHTML=visHTML(app); lensVis=$('.vis',lens); } photo.classList.add('zoom'); const r=photo.getBoundingClientRect(); lensVis.style.width=r.width+'px'; lensVis.style.height=r.height+'px'; photo._r=r; });
     photo.addEventListener('pointerleave',()=>photo.classList.remove('zoom'));
-    photo.addEventListener('pointermove',e=>{ const r=photo._r||photo.getBoundingClientRect(); const lx=e.clientX-r.left, ly=e.clientY-r.top; const Z=2.1; photo.style.setProperty('--lx',lx+'px'); photo.style.setProperty('--ly',ly+'px');
+    photo.addEventListener('pointermove',e=>{ if(!lensVis) return; const r=photo._r||photo.getBoundingClientRect(); const lx=e.clientX-r.left, ly=e.clientY-r.top; const Z=2.1; photo.style.setProperty('--lx',lx+'px'); photo.style.setProperty('--ly',ly+'px');
       lensVis.style.transform=`translate(${55-lx*Z}px,${55-ly*Z}px) scale(${Z})`; });
   }
   $('.run',card).addEventListener('click',e=>{ e.stopPropagation(); ripple(e); if(app.cardButton==='works'&&validWorks(app).length){ e.preventDefault(); const r=e.currentTarget.getBoundingClientRect(); slam('WORKS',r.left+r.width/2,r.top-10); openGallery(app.slug); return; } runApp(app,e); });
@@ -211,7 +213,7 @@ function slam(text,x,y){ if(reduced)return; const s=document.createElement('span
 function privateNotice(e){ const r=e.currentTarget.getBoundingClientRect(); slam('PRIVATE',r.left+r.width/2,r.top-10); toast('비공개입니다 — 아직 서가 밖으로 나가지 않은 이야기예요.'); }
 /* 실행 버튼은 진짜 링크(<a target=_blank>)다. window.open을 늦게 부르면 팝업 차단기에 막히는 브라우저가 있어서,
    도장 효과만 얹고 새 탭은 브라우저가 링크 그대로 열게 둔다. */
-/* 공개 설정: allowRun / allowDownload 가 false면 버튼을 비활성(관리 화면 04에서 켜고 끈다) */
+/* 공개 설정: allowRun / allowDownload 가 false면 버튼을 비활성(관리 화면 「소개·공개」에서 켜고 끈다) */
 const canRun=app=>!!(app.run&&app.run.url)&&app.allowRun!==false;
 const canDl=app=>!!(app.downloads&&app.downloads.length)&&app.allowDownload!==false;
 function runLink(app,label,cls=''){ const ok=canRun(app); const priv=!!app.private;

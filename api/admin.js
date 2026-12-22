@@ -19,12 +19,14 @@
      GET  ?op=config                          → 어떤 로그인 방법이 켜져 있는지
      POST op=login  {credential} | {password} → {token, exp, who}
      POST op=apps                              → 사이트의 data/apps.json (Authorization: Bearer <token>)
-     POST op=file   {path}                     → data/overrides.json · content/<slug>.md (없으면 missing:true)
+     POST op=file   {path}                     → data/overrides.json · content/<slug>.md (표에 없으면 저장소 사본 from:'repo', 그것도 없으면 missing:true)
      POST op=blob   {base64, path}             → {sha}  이미지 1장을 스토리지의 그 경로에
      POST op=commit {message, files:[{path,sha}|{path,text}], deletions:[path]} → {sha}
    쓸 수 있는 경로: media/<앱>/*.webp|jpg|png(스크린샷·대표 이미지, /shots) · media/<앱>/works/<작품>/*.webp|jpg|png(작품) · data/overrides.json · content/<앱>.md  (apps.json은 읽기만)
 */
 const crypto = require('crypto');
+const fs = require('node:fs/promises');
+const path = require('node:path');
 
 const ENV = process.env;
 const SUPABASE_URL = (ENV.SUPABASE_URL || 'https://rvzczdvxfzmlqbwzqeok.supabase.co').replace(/\/$/, '');
@@ -182,7 +184,12 @@ async function readFile(body, req) {
     throw err(502, '사이트의 data/apps.json 을 읽지 못했습니다');
   }
   const rows = await sb(`/rest/v1/site_content?path=eq.${encodeURIComponent(p)}&select=text,updated_at`);
-  if (!rows || !rows.length) return { sha: null, text: '', missing: true };
+  if (!rows || !rows.length) {
+    /* 표에 아직 없는 이야기는 저장소에 커밋된 글이 사이트에 나가고 있다(api/content.js와 같은 규칙) — 그 글을 돌려줘야 관리 화면에서 이어 고칠 수 있다.
+       vercel.json functions.includeFiles 가 content/ 를 이 함수에도 싣는다 */
+    const md = /\.md$/.test(p) ? await fs.readFile(path.join(process.cwd(), p), 'utf8').catch(() => null) : null;
+    return md == null ? { sha: null, text: '', missing: true } : { sha: null, text: md, from: 'repo' };
+  }
   return { sha: rows[0].updated_at, text: rows[0].text };
 }
 /* 이미지 1장 → 스토리지의 최종 경로에 바로 올린다(관리 화면이 path 를 함께 보낸다). 돌려주는 sha 는 내용의 sha1 */
