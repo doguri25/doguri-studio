@@ -1,0 +1,24 @@
+/* 앱 고르기 상자 (picker.js) — /admin 과 /shots 가 같이 쓴다 */
+.pk{position:relative}
+.pk-btn{display:flex;align-items:center;gap:12px;width:100%;text-align:left;color:var(--paper);background:rgba(9,10,17,.6);border:1px solid var(--line);border-radius:6px;padding:8px 12px 8px 8px;cursor:pointer;transition:border-color .2s}
+.pk-btn:hover,.pk-btn[aria-expanded="true"]{border-color:var(--gold)}
+.pk-ar{margin-left:auto;font:400 17px/1 var(--label);color:var(--gold);transition:transform .2s}
+.pk-bd+.pk-ar{margin-left:0}
+.pk-btn[aria-expanded="true"] .pk-ar{transform:rotate(180deg)}
+.pk-th{flex:0 0 auto;width:56px;aspect-ratio:16/10;border-radius:3px;overflow:hidden;background:#0c0e14}
+.pk-th img{display:block;width:100%;height:100%;object-fit:cover}
+.pk-ti{flex:1 1 auto;min-width:0}
+.pk-ti b{display:block;font:700 14.5px/1.35 var(--serif);color:var(--paper-strong);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pk-ti small{display:block;font:400 11.5px/1.45 var(--label);color:var(--paper-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pk-bd{flex:0 0 auto;font:500 11px/1 var(--label);color:var(--gold-2);border:1px solid rgba(217,177,92,.4);border-radius:3px;padding:5px 7px}
+.pk-pop{position:absolute;z-index:20;left:0;right:0;top:calc(100% + 6px);background:var(--board-2,#171a25);border:1px solid rgba(217,177,92,.45);border-radius:8px;box-shadow:0 24px 60px rgba(0,0,0,.7);padding:10px;scroll-margin:12px}
+.pk-pop[hidden]{display:none}
+.pk input.pk-q{width:100%;box-sizing:border-box;font:400 16px/1.4 var(--label);color:var(--paper);background:rgba(9,10,17,.7);border:1px solid var(--line);border-radius:6px;padding:9px 12px;outline:none}
+.pk input.pk-q:focus{border-color:var(--gold)}
+.pk-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:2px 8px;margin-top:8px;max-height:min(46vh,340px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(230,226,218,.3) transparent}
+.pk-op{display:flex;align-items:center;gap:10px;min-width:0;padding:6px 8px 6px 6px;border-radius:5px;cursor:pointer}
+.pk-op .pk-th{width:46px}
+.pk-op:hover{background:rgba(230,226,218,.07)}
+.pk-op.at{background:rgba(217,177,92,.14)}
+.pk-op[aria-selected="true"] b{color:var(--gold-2)}
+.pk-no{grid-column:1/-1;font:400 13px/1.6 var(--label);color:var(--paper-2);padding:12px 6px;margin:0}

@@ -98,16 +98,32 @@ $('#pw').addEventListener('keydown',e=>{ if(e.key==='Enter') $('#btnPw').click()
 (function(){ const pw=$('#pw'), hint=$('#pwHint'); let t=null;
   const clean=()=>{ const v=pw.value, c=v.replace(/[^\x20-\x7E]/g,''); if(c!==v){ pw.value=c; hint.classList.add('on'); clearTimeout(t); t=setTimeout(()=>hint.classList.remove('on'),2600); } };
   ['input','compositionend','change','blur'].forEach(ev=>pw.addEventListener(ev,clean)); })();
-const PANELS=['#pWorks','#pNew','#pText','#pOrder'];
-function logout(msg){ SESSION=null; store.del(SKEY); $('#sessionBox').hidden=true; $('#loginBox').hidden=false; PANELS.forEach(id=>$(id).hidden=true); qnavSync(); $('#pw').value=''; st($('#stLogin'),msg||'나왔습니다.'); }
-$('#btnLogout').addEventListener('click',()=>logout());
+/* ═══════════════ 탭: 한 번에 한 칸 ═══════════════
+   예전엔 다섯 칸이 세로로 이어져 앱이 늘 때마다 스크롤이 길어졌다. 이제 고른 칸만 펼치고, 마지막에 보던 칸을 기억한다.
+   다른 칸으로 옮겨도 고치던 내용은 그대로 남고, 탭의 붉은 점이 「아직 게시하지 않았다」를 알려 준다 */
+const TABS=['pWorks','pNew','pText','pOrder'], TABKEY='dgr-admin-tab'; let TAB='';
+function showTab(id){ if(!TABS.includes(id)) id=TABS[0]; TAB=id; TABS.forEach(t=>$('#'+t).hidden=!SESSION||t!==id);
+  $$('#qnav a').forEach(a=>{ const on=a.dataset.tab===id; a.classList.toggle('on',on); if(on) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); }); store.set(TABKEY,id); }
+document.addEventListener('click',e=>{ const a=e.target.closest&&e.target.closest('[data-tab]'); if(!a||!SESSION) return; e.preventDefault(); showTab(a.dataset.tab); history.replaceState(null,'','#'+a.dataset.tab); scrollTo({top:0}); });
+addEventListener('hashchange',()=>{ const id=location.hash.slice(1); if(SESSION&&TABS.includes(id)) showTab(id); });
+/* 카드 편집을 열어 두고 바꾼 것도 「게시하지 않은 변경」이다 */
+const editDirty=()=>{ if(!EDIT) return false; const w=((app()||{}).works||[])[EDIT.i]; return !w||EDIT.list.some(c=>c.gone||c.base64)||EDIT.list.map(c=>c.src).join('|')!==(w.cards||[]).join('|'); };
+const worksDirty=()=>DIRTY||editDirty();
+function dots(){ const d={pWorks:worksDirty(),pNew:NEW.length>0,pText:textDirty(),pOrder:ODIRTY}; $$('#qnav a').forEach(a=>{ const on=!!d[a.dataset.tab]; a.classList.toggle('dirty',on); if(on) a.title='게시하지 않은 변경이 있어요'; else a.removeAttribute('title'); }); return Object.values(d).some(Boolean); }
+addEventListener('beforeunload',e=>{ if(SESSION&&dots()){ e.preventDefault(); e.returnValue=''; } });
+
+function logout(msg){ SESSION=null; store.del(SKEY); $('#sessionBox').hidden=$('#qnav').hidden=true; $('#pLogin').hidden=false; TABS.forEach(id=>$('#'+id).hidden=true); $('#pw').value=''; st($('#stLogin'),msg||'나왔습니다.'); }
+$('#btnLogout').addEventListener('click',()=>{ if(dots()&&!confirm('게시하지 않은 변경이 있어요. 버리고 나갈까요?')) return; discardWorks(); clearNew(); TORIG=null; ODIRTY=false; logout(); });
+/* 최신 상태를 다시 읽되, 작품집에서 아직 게시하지 않은 변경은 그 위에 다시 얹는다 */
+async function refresh(){ const keep=DIRTY&&APPSJSON&&app()?{slug:SEL,works:app().works}:null; await readAppsJson(); if(keep){ const a=APPSJSON.apps.find(x=>x.slug===keep.slug); if(a) a.works=keep.works; } }
 async function enter(){
   try{
-    await readAppsJson();
-    $('#loginBox').hidden=true; $('#sessionBox').hidden=false;
+    await refresh();   // 세션이 끝나 다시 들어온 경우 고치던 내용을 잃지 않는다
+    $('#pLogin').hidden=true; $('#sessionBox').hidden=$('#qnav').hidden=false;
     const until=new Date(SESSION.exp); const hh=String(until.getHours()).padStart(2,'0'), mm=String(until.getMinutes()).padStart(2,'0');
-    st($('#stSession'),`들어왔습니다 · ${SESSION.who==='google'?'구글 계정':'비밀번호'} · ${CFG.store==='supabase'?'Supabase':esc(CFG.repo||'')} · 앱 ${APPSJSON.apps.length}개 · ${hh}:${mm}까지 유효`,'ok');
-    PANELS.forEach(id=>$(id).hidden=false); qnavSync(); buildAppSel(); renderWorks(); buildTextSel(); loadText(); renderOrder(true);
+    st($('#stSession'),`들어왔습니다 · ${SESSION.who==='google'?'구글 계정':'비밀번호'} · 앱 ${APPSJSON.apps.length}개 · ${hh}:${mm}까지`,'ok'); st($('#stLogin'),'');
+    const h=location.hash.slice(1); showTab(TABS.includes(h)?h:store.get(TABKEY)||'');
+    buildAppSel(); renderWorks(); buildTextSel(); if(!textDirty()) loadText(); renderOrder(!ODIRTY);
   }catch(e){ st($('#stLogin'),'들어가지 못했습니다: '+e.message,'err'); if(!SESSION) return; }
 }
 async function boot(){
@@ -119,21 +135,19 @@ async function boot(){
   loadSession();
   if(SESSION){ st($('#stLogin'),'지난 로그인을 이어가는 중…'); await enter(); }
   else { st($('#stLogin'),(canGoogle||canPw)?'':'로그인 방법이 아직 없습니다.'); const lu=lockedUntil(); if(lu) showLock(lu); }
-  qnavInit();
 }
-/* ═══════════════ 빠른 이동 바 ═══════════════ */
-function qnavSync(){ $$('#qnav a[data-p]').forEach(a=>{ a.hidden=$('#'+a.dataset.p).hidden; }); }
-function qnavInit(){
-  qnavSync();
-  $$('#qnav a[href^="#"]').forEach(a=>a.addEventListener('click',e=>{ const t=$(a.getAttribute('href')); if(!t) return; e.preventDefault(); t.scrollIntoView({behavior:'smooth',block:'start'}); history.replaceState(null,'',a.getAttribute('href')); }));
-  if('IntersectionObserver' in window){ const io=new IntersectionObserver(es=>{ es.forEach(en=>{ if(en.isIntersecting){ $$('#qnav a.on').forEach(x=>x.classList.remove('on')); const a=$(`#qnav a[data-p="${en.target.id}"]`); if(a) a.classList.add('on'); } }); },{rootMargin:'-20% 0px -70% 0px'}); $$('.panel').forEach(p=>io.observe(p)); }
-}
-
 /* ═══════════════ 작품 목록 ═══════════════ */
 /* 앱 선택 상자는 최신(올린 날짜)이 위로 — 새로 올린 앱을 고칠 일이 가장 많다. 「쓰는 중」은 맨 아래 */
 const newestFirst=list=>list.map((a,i)=>({a,i})).sort((x,y)=>((x.a.status==='soon')-(y.a.status==='soon'))||((Date.parse(y.a.added||'')||0)-(Date.parse(x.a.added||'')||0))||(y.i-x.i)).map(x=>x.a);
-function buildAppSel(){ const s=$('#appSel'); s.innerHTML=newestFirst(APPSJSON.apps.filter(a=>a.status!=='soon')).map(a=>`<option value="${esc(a.slug)}">${esc(a.name)}</option>`).join(''); if(![...s.options].some(o=>o.value===SEL)) SEL=s.options[0]?.value||''; s.value=SEL; }
-$('#appSel').addEventListener('change',e=>{ if(DIRTY&&!confirm('게시하지 않은 변경이 있어요. 버리고 넘어갈까요?')){ e.target.value=SEL; return; } SEL=e.target.value; discardWorks(); renderWorks(); });
+const ymd=a=>{ const d=new Date(a.added||''); return isNaN(d)?'날짜 없음':`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`; };
+const subOf=a=>`No.${a.num||'—'} · ${ymd(a)}`;
+/* <select>를 찾기 되는 고르기 상자로(picker.js). 못 받았으면 <select> 그대로 쓴다 */
+const PK={}; function picker(id,label,items){ if(!window.DgrPicker) return; if(PK[id]) PK[id].sync(); else PK[id]=DgrPicker.mount($('#'+id),{label,items}); }
+const workApps=()=>newestFirst(APPSJSON.apps.filter(a=>a.status!=='soon'));
+const workItems=()=>workApps().map(a=>({app:a,sub:subOf(a),badge:(a.works||[]).length?`작품 ${a.works.length}편`:''}));
+/* 「작품집」과 「새 작품」은 같은 앱을 본다 — 어느 쪽에서 골라도 함께 바뀐다(전에는 새 작품 칸에 어느 앱인지 보이지 않았다) */
+function buildAppSel(){ const list=workApps(); if(!list.some(a=>a.slug===SEL)) SEL=list[0]?.slug||''; ['appSel','nAppSel'].forEach(id=>{ $('#'+id).innerHTML=list.map(a=>`<option value="${esc(a.slug)}">${esc(a.name)}</option>`).join(''); $('#'+id).value=SEL; picker(id,id==='appSel'?'작품집을 볼 앱':'작품을 올릴 앱',workItems); }); }
+['appSel','nAppSel'].forEach(id=>$('#'+id).addEventListener('change',e=>{ if(worksDirty()&&!confirm('작품집에 게시하지 않은 변경이 있어요. 버리고 넘어갈까요?')){ e.target.value=SEL; return; } const back=DIRTY; SEL=e.target.value; discardWorks(); (back?readAppsJson():Promise.resolve()).catch(()=>{}).then(()=>{ buildAppSel(); renderWorks(); }); }));
 const app=()=>APPSJSON.apps.find(a=>a.slug===SEL);
 const ratioAR=r=>{ const m=String(r||'1:1').split(':'); return `${parseFloat(m[0])||1}/${parseFloat(m[1])||1}`; };
 let DELETED=[];   // 지운 작품 {app,slug,cards}
@@ -143,10 +157,10 @@ let EDIT=null;    // 카드 편집 중인 작품 {i, list:[{src,path?,base64?,ex
 function discardWorks(){ DIRTY=false; DELETED=[]; DELFILES=[]; ADDS=[]; EDIT=null; }
 function renderWorks(){
   const a=app(); const ws=a.works||[]; const box=$('#wlist');
-  box.innerHTML=ws.length?ws.map((w,i)=>`<div class="witem ${EDIT&&EDIT.i===i?'editing':''}" data-i="${i}"><div class="cv" style="aspect-ratio:${ratioAR(w.ratio)}">${w.cards&&w.cards[0]?`<img src="${esc(w.cards[0])}" alt="">`:''}</div><div class="ti"><b>${esc(w.title||w.slug)}</b><span>${(w.cards||[]).length}장 · ${esc(w.date||'')} · ${esc(w.ratio||'1:1')}${w.blurb?' · '+esc(w.blurb):''}</span></div><div class="ops"><button type="button" class="ib" data-op="up" data-i="${i}" ${i===0?'disabled':''}>▲</button><button type="button" class="ib" data-op="down" data-i="${i}" ${i===ws.length-1?'disabled':''}>▼</button><button type="button" class="ib" data-op="edit" data-i="${i}">제목·소개·비율</button><button type="button" class="ib" data-op="cards" data-i="${i}">${EDIT&&EDIT.i===i?'카드 편집 닫기':'카드 편집'}</button><button type="button" class="ib danger" data-op="del" data-i="${i}">지우기</button></div>${EDIT&&EDIT.i===i?editHTML(w):''}</div>`).join(''):'<p class="empty">아직 작품집이 없습니다. 아래에서 첫 작품을 올려 보세요.</p>';
+  box.innerHTML=ws.length?ws.map((w,i)=>`<div class="witem ${EDIT&&EDIT.i===i?'editing':''}" data-i="${i}"><div class="cv" style="aspect-ratio:${ratioAR(w.ratio)}">${w.cards&&w.cards[0]?`<img src="${esc(w.cards[0])}" alt="">`:''}</div><div class="ti"><b>${esc(w.title||w.slug)}</b><span>${(w.cards||[]).length}장 · ${esc(w.date||'')} · ${esc(w.ratio||'1:1')}${w.blurb?' · '+esc(w.blurb):''}</span></div><div class="ops"><button type="button" class="ib" data-op="up" data-i="${i}" ${i===0?'disabled':''}>▲</button><button type="button" class="ib" data-op="down" data-i="${i}" ${i===ws.length-1?'disabled':''}>▼</button><button type="button" class="ib" data-op="edit" data-i="${i}">제목·소개·비율</button><button type="button" class="ib" data-op="cards" data-i="${i}">${EDIT&&EDIT.i===i?'카드 편집 닫기':'카드 편집'}</button><button type="button" class="ib danger" data-op="del" data-i="${i}">지우기</button></div>${EDIT&&EDIT.i===i?editHTML(w):''}</div>`).join(''):'<p class="empty">이 앱에는 아직 작품집이 없습니다. <b>＋ 새 작품</b>에서 첫 작품을 올려 보세요.</p>';
   $$('.ib',box).forEach(b=>b.addEventListener('click',()=>workOp(b.dataset.op,+b.dataset.i)));
   if(EDIT) bindEdit(box);
-  $('#btnSaveWorks').disabled=!DIRTY; st($('#stWorks'),DIRTY?'게시하지 않은 변경이 있습니다.':'');
+  $('#btnSaveWorks').disabled=!DIRTY; st($('#stWorks'),DIRTY?'게시하지 않은 변경이 있습니다.':''); dots();
 }
 function workOp(op,i){ const a=app(); const ws=a.works||[]; const w=ws[i];
   if(op==='up'&&i>0){ [ws[i-1],ws[i]]=[ws[i],ws[i-1]]; if(EDIT) EDIT=null; }
@@ -162,7 +176,7 @@ function editHTML(w){
   const ar=ratioAR(w.ratio);
   return `<div class="wedit" style="--ar:${ar}"><div class="cards" id="ecards">${EDIT.list.map((c,j)=>`<div class="cd ${c.gone?'gone':''}" draggable="true" data-j="${j}"><img src="${esc(c.url||c.src)}" alt=""><span class="n ${j===0&&!c.gone?'cover':''} ${c.base64?'new':''}">${String(j+1).padStart(2,'0')}</span><div class="ops"><button type="button" data-op="left" title="앞으로">◀</button><button type="button" data-op="right" title="뒤로">▶</button><button type="button" class="x" data-op="x" title="${c.gone?'되살리기':'빼기'}">${c.gone?'↺':'✕'}</button></div></div>`).join('')}</div>
   <label class="drop" id="edrop"><b>카드 더하기</b><span>끌어다 놓거나 눌러서 고르기 · 뒤에 붙습니다 (자동으로 줄여서 올림)</span><input type="file" id="efiles" accept="image/*" multiple></label>
-  <div class="row"><button type="button" class="btn gold" id="btnEditApply">이 작품에 적용</button><button type="button" class="btn line" id="btnEditCancel">취소</button><span class="status" id="stEdit">순서를 바꾸고 <b>적용</b>을 누른 뒤, 위의 <b>변경 사항 게시</b>로 올립니다.</span></div></div>`;
+  <div class="row"><button type="button" class="btn gold" id="btnEditApply">이 작품에 적용</button><button type="button" class="btn line" id="btnEditCancel">취소</button><span class="status" id="stEdit">순서를 바꾸고 <b>적용</b>을 누른 뒤, 아래 <b>변경 사항 게시</b>로 올립니다.</span></div></div>`;
 }
 function bindEdit(box){
   const grid=$('#ecards',box); if(!grid) return; const L=EDIT.list;
@@ -199,12 +213,14 @@ function applyEdit(){
   w.cards=cards; EDIT=null; DIRTY=true; renderWorks();
 }
 $('#btnSaveWorks').addEventListener('click',async()=>{
+  if(editDirty()){ st($('#stWorks'),'카드 편집이 아직 적용되지 않았어요. 「이 작품에 적용」이나 「취소」를 먼저 눌러 주세요.','err'); return; }
   const btn=$('#btnSaveWorks'); btn.disabled=true; st($('#stWorks'),'게시하는 중…');
   try{
+    await refresh();   // 그사이 다른 칸·/shots 에서 바뀐 값(스크린샷·소개 글)을 옛 값으로 덮지 않게, 최신 상태 위에 이 작품집만 얹는다
     const deletions=[...DELFILES]; for(const d of DELETED){ for(const c of d.cards){ if(c.startsWith('/media/')) deletions.push(c.slice(1)); } }
     const files=ADDS.map(x=>({path:x.path,base64:x.base64})); files.push(OVFILE());
     await commitFiles(`작품집 정리 (${app().name})`,files,[...new Set(deletions)],(d,n)=>st($('#stWorks'),`카드 올리는 중 ${d}/${n}…`));
-    discardWorks(); await readAppsJson(); renderWorks(); st($('#stWorks'),'게시했습니다. 약 1분 뒤 사이트에 반영돼요.','ok');
+    discardWorks(); await readAppsJson(); buildAppSel(); renderWorks(); st($('#stWorks'),'게시했습니다. 약 1분 뒤 사이트에 반영돼요.','ok');
   }catch(e){ st($('#stWorks'),'실패: '+e.message,'err'); btn.disabled=false; }
 });
 
@@ -225,9 +241,10 @@ function renderCards(){
     el.addEventListener('dragleave',()=>el.classList.remove('over'));
     el.addEventListener('drop',e=>{ e.preventDefault(); e.stopPropagation(); el.classList.remove('over'); const from=+e.dataTransfer.getData('text/plain'); if(isNaN(from)||from===i)return; const [m]=NEW.splice(from,1); NEW.splice(i,0,m); renderCards(); });
   });
-  $('#btnPublish').disabled=!NEW.length; st($('#stNew'),NEW.length?`${NEW.length}장 · 첫 장이 표지가 됩니다.`:'');
+  $('#btnPublish').disabled=!NEW.length; st($('#stNew'),NEW.length?`${NEW.length}장 · 첫 장이 표지가 됩니다.`:''); dots();
 }
-$('#btnClear').addEventListener('click',()=>{ NEW.forEach(c=>URL.revokeObjectURL(c.url)); NEW=[]; renderCards(); $('#log').textContent=''; $('#done').hidden=true; $('#bar').hidden=true; });
+function clearNew(){ NEW.forEach(c=>URL.revokeObjectURL(c.url)); NEW=[]; renderCards(); $('#log').textContent=''; $('#done').hidden=true; $('#bar').hidden=true; }
+$('#btnClear').addEventListener('click',clearNew);
 
 /* ═══════════════ 이미지 축소 → base64 ═══════════════ */
 async function shrink(file,maxSide=1080){
@@ -247,7 +264,7 @@ const log=m=>{ const el=$('#log'); el.textContent+=m+'\n'; el.scrollTop=el.scrol
 /* ═══════════════ 게시 ═══════════════ */
 $('#btnPublish').addEventListener('click',async()=>{
   const a=app(); if(!a) return;
-  if(DIRTY){ st($('#stNew'),'작품집에 게시하지 않은 변경이 있어요. 위의 「변경 사항 게시」를 먼저 눌러 주세요.','err'); return; }
+  if(worksDirty()){ st($('#stNew'),'작품집 탭에 게시하지 않은 변경이 있어요. 거기서 「변경 사항 게시」를 먼저 눌러 주세요.','err'); return; }
   const title=$('#wTitle').value.trim(); if(!title){ st($('#stNew'),'제목을 적어 주세요.','err'); $('#wTitle').focus(); return; }
   let slug=slugify($('#wSlug').value.trim())||autoSlug(); const date=$('#wDate').value.trim(), ratio=$('#wRatio').value, blurb=$('#wBlurb').value.trim();
   if((a.works||[]).some(w=>w.slug===slug)){ st($('#stNew'),`폴더 이름 "${slug}"가 이미 있어요. 다른 이름을 적어 주세요.`,'err'); return; }
@@ -266,7 +283,7 @@ $('#btnPublish').addEventListener('click',async()=>{
     let seen=false; for(let k=0;k<10&&!seen;k++){ await new Promise(r=>setTimeout(r,3000)); try{ const j=await (await fetch('/data/overrides.json?_='+Date.now(),{cache:'no-store'})).json(); seen=!!((j.apps||{})[a.slug]?.works||[]).find(w=>w.slug===slug); }catch(e){} log(seen?'사이트에 반영됐습니다.':`  아직 반영 중… (${(k+1)*3}초)`); }
     fill.style.width='100%';
     $('#done').hidden=false; $('#done').innerHTML=seen?`게시 완료! <a href="/project/${esc(a.slug)}" target="_blank" rel="noopener">${esc(a.name)} 상세에서 보기 →</a>`:`저장은 됐습니다. 반영이 조금 더 걸리는 것 같아요 — 잠시 뒤 <a href="/project/${esc(a.slug)}" target="_blank" rel="noopener">${esc(a.name)} 상세</a>를 열어 확인해 주세요.`;
-    NEW.forEach(c=>URL.revokeObjectURL(c.url)); NEW=[]; renderCards(); $('#wTitle').value=''; $('#wBlurb').value=''; $('#wSlug').value=''; DIRTY=false; renderWorks();
+    NEW.forEach(c=>URL.revokeObjectURL(c.url)); NEW=[]; renderCards(); $('#wTitle').value=''; $('#wBlurb').value=''; $('#wSlug').value=''; DIRTY=false; buildAppSel(); renderWorks();
   }catch(e){ log('실패: '+e.message); st($('#stNew'),'게시 실패: '+e.message,'err'); btn.disabled=false; }
   $('#btnClear').disabled=false;
 });
@@ -275,10 +292,11 @@ $('#btnPublish').addEventListener('click',async()=>{
 let TSEL='', TORIG=null, TLOADING=false, TNOTE='';
 const tApp=()=>APPSJSON.apps.find(a=>a.slug===TSEL);
 const storyPath=a=>(a.story?a.story.replace(/^\//,''):`content/${a.slug}.md`);
-function buildTextSel(){ const s=$('#tAppSel'); s.innerHTML=newestFirst(APPSJSON.apps).map(a=>`<option value="${esc(a.slug)}">${esc(a.name)}${a.status==='soon'?' (쓰는 중)':''}</option>`).join(''); if(![...s.options].some(o=>o.value===TSEL)) TSEL=SEL||s.options[0]?.value||''; s.value=TSEL; const ts=$('#tShots'); if(ts) ts.href='/shots?app='+encodeURIComponent(TSEL); }
+function buildTextSel(){ const s=$('#tAppSel'); s.innerHTML=newestFirst(APPSJSON.apps).map(a=>`<option value="${esc(a.slug)}">${esc(a.name)}${a.status==='soon'?' (쓰는 중)':''}</option>`).join(''); if(![...s.options].some(o=>o.value===TSEL)) TSEL=SEL||s.options[0]?.value||''; s.value=TSEL; $('#tShots').href='/shots?app='+encodeURIComponent(TSEL);
+  picker('tAppSel','소개를 고칠 앱',()=>newestFirst(APPSJSON.apps).map(a=>({app:a,sub:subOf(a),badge:a.status==='soon'?'쓰는 중':a.private?'비공개':''}))); }
 const tFlags=()=>({allowRun:$('#tAllowRun').checked,allowDownload:$('#tAllowDl').checked,private:$('#tPrivate').checked});
 function textDirty(){ if(!TORIG) return false; const f=tFlags(); return $('#tSummary').value!==TORIG.summary||$('#tNotice').value!==TORIG.notice||$('#tStory').value!==TORIG.story||f.allowRun!==TORIG.allowRun||f.allowDownload!==TORIG.allowDownload||f.private!==TORIG.private; }
-function textState(){ const d=textDirty(); $('#btnSaveText').disabled=!d||TLOADING; if(!TLOADING) st($('#stText'),d?'고친 내용이 있어요. 저장하고 게시를 누르면 반영됩니다.':TNOTE); }
+function textState(){ const d=textDirty(); $('#btnSaveText').disabled=!d||TLOADING; if(!TLOADING) st($('#stText'),d?'고친 내용이 있어요. 저장하고 게시를 누르면 반영됩니다.':TNOTE); dots(); }
 async function loadText(){
   const a=tApp(); if(!a) return; TLOADING=true; $('#btnSaveText').disabled=true; st($('#stText'),'불러오는 중…');
   $('#tSummary').value=a.summary||''; $('#tNotice').value=a.notice||''; $('#tStory').value='';
@@ -287,11 +305,11 @@ async function loadText(){
   catch(e){ TORIG={summary:a.summary||'',notice:a.notice||'',story:'',...tFlags()}; TNOTE='이야기 글을 불러오지 못했습니다: '+e.message; }
   TLOADING=false; textState();
 }
-$('#tAppSel').addEventListener('change',e=>{ if(textDirty()&&!confirm('저장하지 않은 글이 있어요. 버리고 넘어갈까요?')){ e.target.value=TSEL; return; } TSEL=e.target.value; const ts=$('#tShots'); if(ts) ts.href='/shots?app='+encodeURIComponent(TSEL); loadText(); });
+$('#tAppSel').addEventListener('change',e=>{ if(textDirty()&&!confirm('저장하지 않은 글이 있어요. 버리고 넘어갈까요?')){ e.target.value=TSEL; return; } TSEL=e.target.value; $('#tShots').href='/shots?app='+encodeURIComponent(TSEL); loadText(); });
 ['#tSummary','#tNotice','#tStory'].forEach(id=>$(id).addEventListener('input',textState)); ['#tAllowRun','#tAllowDl','#tPrivate'].forEach(id=>$(id).addEventListener('change',textState));
 $('#btnReloadText').addEventListener('click',()=>{ if(textDirty()&&!confirm('고친 내용을 버리고 저장된 글로 되돌릴까요?')) return; loadText(); });
 $('#btnSaveText').addEventListener('click',async()=>{
-  if(DIRTY){ st($('#stText'),'작품집에 게시하지 않은 변경이 있어요. 02의 「변경 사항 게시」를 먼저 눌러 주세요.','err'); return; }
+  if(DIRTY){ st($('#stText'),'작품집 탭에 게시하지 않은 변경이 있어요. 거기서 「변경 사항 게시」를 먼저 눌러 주세요.','err'); return; }
   const btn=$('#btnSaveText'); btn.disabled=true; st($('#stText'),'저장하는 중…');
   const summary=$('#tSummary').value.trim(), notice=$('#tNotice').value.trim(), story=$('#tStory').value.replace(/\r/g,'');
   try{
@@ -302,7 +320,7 @@ $('#btnSaveText').addEventListener('click',async()=>{
     files.push(OVFILE());
     await commitFiles(`소개 글·공개 설정 수정: ${a.name}`,files,[]);
     TORIG={summary,notice,story,...tFlags()}; TNOTE=''; $('#tSummary').value=summary; $('#tNotice').value=notice;
-    st($('#stText'),'게시했습니다. 약 1분 뒤 사이트에 반영돼요. (상세 화면을 다시 열면 보입니다)','ok'); buildAppSel(); renderWorks();
+    st($('#stText'),'게시했습니다. 약 1분 뒤 사이트에 반영돼요. (상세 화면을 다시 열면 보입니다)','ok'); dots(); buildAppSel(); buildTextSel(); renderWorks();
   }catch(e){ st($('#stText'),'실패: '+e.message,'err'); btn.disabled=false; }
 });
 
@@ -311,15 +329,27 @@ let ODIRTY=false, OPINS=null; // OPINS: {slug: pin|null} 편집 중 상태
 function shelfOrder(list){ const t=a=>Date.parse(a.added||'')||0;
   return list.map((a,i)=>({a,i})).sort((x,y)=>{ const A=x.a,B=y.a; const sa=A.status==='soon'?1:0, sb=B.status==='soon'?1:0; if(sa!==sb) return sa-sb; const pa=A.pin?1:0, pb=B.pin?1:0; if(pa!==pb) return pb-pa; if(pa&&pb&&A.pin!==B.pin) return A.pin-B.pin; const d=t(B)-t(A); if(d) return d; return x.i-y.i; }).map(x=>x.a); }
 function normalizePins(){ const pinned=Object.keys(OPINS).filter(k=>OPINS[k]).sort((a,b)=>OPINS[a]-OPINS[b]); pinned.forEach((k,i)=>OPINS[k]=i+1); }
+/* 고정한 것만 한 줄씩, 나머지는 작은 타일로 — 앱이 몇 편이든 접힌 채로는 높이가 같다(처음 OFEW편 + 펼치기·찾기) */
+const OFEW=6; let OALL=false;
 function renderOrder(reset){
   if(reset||!OPINS){ OPINS={}; APPSJSON.apps.forEach(a=>OPINS[a.slug]=a.pin||null); ODIRTY=false; }
-  const list=shelfOrder(APPSJSON.apps.map(a=>({...a,pin:OPINS[a.slug]||null}))); /* 편집 중 pin은 그림자 사본에만 — 다른 칸의 커밋에 섞이지 않게 */ const pinnedN=list.filter(a=>a.pin).length; const box=$('#olist');
-  const fmt=a=>{ const d=new Date(a.added||''); return isNaN(d)?'날짜 없음':`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`; };
-  box.innerHTML=list.map((a,i)=>{ const soon=a.status==='soon'; const pin=!!a.pin;
-    return `<div class="oitem ${pin?'pinned':''} ${soon?'soon':''}"><div class="th">${a.thumb?`<img src="${esc(a.thumb)}" alt="">`:''}</div><div class="ti"><b>${i+1}. ${esc(a.name)} <small style="font:500 11px/1 var(--mono);color:var(--gold);letter-spacing:.15em">No.${esc(a.num||'')}</small></b><span>${soon?'<span class="tag">쓰는 중 · 항상 맨 뒤</span>':pin?`<span class="tag pin">📌 고정 ${a.pin}번</span>`:'<span class="tag">자동 · 최신순</span>'}올린 날짜 ${fmt(a)}</span></div><div class="ops">${soon?'':pin?`<button type="button" class="ib" data-op="up" data-s="${esc(a.slug)}" ${a.pin===1?'disabled':''}>▲</button><button type="button" class="ib" data-op="down" data-s="${esc(a.slug)}" ${a.pin===pinnedN?'disabled':''}>▼</button><button type="button" class="ib" data-op="unpin" data-s="${esc(a.slug)}">고정 해제</button>`:`<button type="button" class="ib" data-op="pin" data-s="${esc(a.slug)}">📌 고정</button>`}</div></div>`; }).join('');
-  $$('.ib',box).forEach(b=>b.addEventListener('click',()=>orderOp(b.dataset.op,b.dataset.s)));
-  $('#btnSaveOrder').disabled=!ODIRTY; st($('#stOrder'),ODIRTY?'게시하지 않은 순서 변경이 있습니다.':'');
+  const list=shelfOrder(APPSJSON.apps.map(a=>({...a,pin:OPINS[a.slug]||null}))); /* 편집 중 pin은 그림자 사본에만 — 다른 칸의 커밋에 섞이지 않게 */
+  const rank=new Map(list.map((a,i)=>[a.slug,i+1])), pinned=list.filter(a=>a.pin&&a.status!=='soon'), auto=list.filter(a=>!pinned.includes(a));
+  const btn=(op,a,label,off)=>`<button type="button" class="ib" data-op="${op}" data-s="${esc(a.slug)}" aria-label="${esc(a.name)} ${label[1]}" title="${label[1]}" ${off?'disabled':''}>${label[0]}</button>`;
+  const row=(a,ops)=>`<div class="oitem ${a.pin?'pinned':''} ${a.status==='soon'?'soon':''}"><span class="rk">${rank.get(a.slug)}</span><div class="th">${a.thumb?`<img src="${esc(a.thumb)}" alt="" loading="lazy" decoding="async">`:''}</div><div class="ti"><b title="${esc(a.name)}">${esc(a.name)}</b><span>${a.status==='soon'?'쓰는 중 · 항상 맨 뒤':esc(subOf(a))}</span></div><div class="ops">${ops}</div></div>`;
+  $('#olist').innerHTML=pinned.map(a=>row(a,btn('up',a,['▲','앞으로'],a.pin===1)+btn('down',a,['▼','뒤로'],a.pin===pinned.length)+btn('unpin',a,['해제','고정 해제']))).join('')||'<p class="empty" style="padding:4px 0">고정한 이야기가 없어요. 아래에서 📌를 누르면 여기로 올라옵니다.</p>';
+  $('#oPinN').textContent=pinned.length?`${pinned.length}편 · ▲▼로 순서를 바꿉니다`:'';
+  const q=$('#oQ').value.trim(), hit=q?auto.filter(a=>window.DgrPicker?DgrPicker.match(a,q):a.name.includes(q)):auto, few=q||OALL?hit:hit.slice(0,OFEW);
+  $('#ogrid').innerHTML=few.map(a=>row(a,a.status==='soon'?'':btn('pin',a,['📌','맨 앞에 고정']))).join('')||'<p class="empty">찾는 이야기가 없어요.</p>';
+  $('#oAutoN').textContent=q?`${hit.length}편 찾음`:`${auto.length}편`;
+  const more=$('#oMore'); more.hidden=!!q||auto.length<=OFEW; more.textContent=OALL?'접기':`나머지 ${auto.length-OFEW}편 펼치기`; more.setAttribute('aria-expanded',OALL);
+  $('#btnSaveOrder').disabled=!ODIRTY; st($('#stOrder'),ODIRTY?'게시하지 않은 순서 변경이 있습니다.':''); dots();
 }
+$('#oQ').addEventListener('input',()=>renderOrder());
+$('#oMore').addEventListener('click',()=>{ OALL=!OALL; renderOrder(); });
+$('#pOrder').addEventListener('click',e=>{ const b=e.target.closest('.ib[data-op]'); if(!b) return; orderOp(b.dataset.op,b.dataset.s);
+  /* 다시 그려도 키보드 자리를 잃지 않게: 같은 단추가 있으면 거기로, 없으면(고정·해제) 그 이야기의 첫 단추로 */
+  const n=$$('#pOrder .ib[data-s]').filter(x=>x.dataset.s===b.dataset.s&&!x.disabled); const t=n.find(x=>x.dataset.op===b.dataset.op)||n[0]; if(t) t.focus({preventScroll:true}); });
 function orderOp(op,slug){
   normalizePins(); const cur=OPINS[slug]||0; const pinnedN=Object.values(OPINS).filter(Boolean).length;
   if(op==='pin'){ OPINS[slug]=pinnedN+1; }
@@ -331,7 +361,7 @@ function orderOp(op,slug){
 }
 $('#btnResetOrder').addEventListener('click',()=>renderOrder(true));
 $('#btnSaveOrder').addEventListener('click',async()=>{
-  if(DIRTY){ st($('#stOrder'),'작품집에 게시하지 않은 변경이 있어요. 02의 「변경 사항 게시」를 먼저 눌러 주세요.','err'); return; }
+  if(DIRTY){ st($('#stOrder'),'작품집 탭에 게시하지 않은 변경이 있어요. 거기서 「변경 사항 게시」를 먼저 눌러 주세요.','err'); return; }
   const btn=$('#btnSaveOrder'); btn.disabled=true; st($('#stOrder'),'게시하는 중…');
   try{ const pins={...OPINS}; await readAppsJson(); APPSJSON.apps.forEach(a=>{ a.pin=pins[a.slug]||null; });
     await commitFiles('서가 순서 변경',[OVFILE()],[]);

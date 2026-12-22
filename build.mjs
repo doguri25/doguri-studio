@@ -28,6 +28,10 @@ const PRUNE = new Set(['.git', 'node_modules', 'public', '.vercel']);           
 /* site_patches 1~57번은 2026-11-02에, 58~63번(20~23번 카드·그 그림 CSS·사이트맵)은 2026-12-10에 저장소 코드에 합쳤다.
    표에서 켜져 있어도 두 번 들어가지 않게 건너뛴다. 새로 넣는 패치(64번~)는 그대로 적용된다 */
 const FOLDED_THROUGH = 63;
+/* 표(site_files)에 있던 화면 가운데 저장소로 옮겨 온 것. 값은 옮길 때 그 표 사본의 지문(?v= 스탬프를 뺀 내용의 sha1 앞 16자리)이다.
+   표의 사본이 그때 그대로면 옛것이므로 저장소 파일을 쓰고, 나중에 표에서 새로 고쳤으면(지문이 다르면) 예전처럼 표가 이긴다 */
+const FOLDED_FILES = { 'shots.html': 'd11212091a28cb98', 'admin.html': 'edad0e6422b55ea1' };
+const foldedHash = buf => createHash('sha1').update(buf.toString('utf8').replace(/\?v=[0-9a-z]+/g, '').trim()).digest('hex').slice(0, 16);
 const LIVE = [/^data\/overrides\.json$/, /^content\/[a-z0-9-]+\.md$/];          // api/content.js 가 서빙 → 정적 파일에서 제외
 const SKIP = [/^\.github\//, /^tools\//, /^README\.md$/, /^\.gitignore$/, /^api\//, /^vercel\.json$/, /^package(-lock)?\.json$/, /^build\.mjs$/, /^\.vercel/]; // 배포 설정·문서는 공개 파일로 내보내지 않는다
 const TEXT_EXT = /\.(html|css|js|mjs|json|md|xml|txt|svg|webmanifest)$/i;
@@ -61,7 +65,7 @@ async function main() {
   log(`base files: ${nBase} (skipped ${nSkip})`);
 
   /* 2) Supabase 덮어쓰기 — 실패해도 기준 스냅샷만으로 사이트는 살아 있어야 하므로 경고로 남기고 계속 */
-  let nOver = 0, nDel = 0, patches = [], bad = [];
+  let nOver = 0, nDel = 0, patches = [], bad = [], folded = [], changed = [];
   const warnings = [];
   try {
     const rows = await sb(`/rest/v1/site_files?select=path,part,content,encoding,deleted&order=path.asc,part.asc`);
@@ -71,8 +75,9 @@ async function main() {
       if (!/^[A-Za-z0-9_][A-Za-z0-9_./-]*$/.test(path) || path.includes('..')) { log('skip odd path', path); continue; }
       if (parts.some(p => p.deleted)) { const f = join(OUT, path); if (existsSync(f)) { rmSync(f); nDel++; } continue; }
       if (LIVE.some(re => re.test(path))) continue;                        // 살아 있는 내용은 site_content 가 담당
-      const bufs = parts.sort((a, b) => a.part - b.part).map(decode);
-      put(path, Buffer.concat(bufs)); nOver++;
+      const data = Buffer.concat(parts.sort((a, b) => a.part - b.part).map(decode));
+      if (FOLDED_FILES[path] && LOCAL) { const h = foldedHash(data); if (h === FOLDED_FILES[path]) { log(`${path}: 저장소에 합쳐진 옛 사본이라 건너뜀`); folded.push(path); continue; } log(`${path}: 표의 사본이 새로 바뀜(${h}) → 표의 것을 씀`); changed.push(path + '@' + h); }
+      put(path, data); nOver++;
     }
     log(`overrides: ${nOver} files, deleted ${nDel}`);
   } catch (e) { warnings.push('site_files: ' + (e && e.message || e)); log('WARN', warnings.at(-1)); }
@@ -80,8 +85,8 @@ async function main() {
   /* 2b) 작은 수정(site_patches): 파일을 통째로 다시 올리지 않고 문자열 치환. find 가 정확히 한 번 있어야 한다(all_matches면 전부) */
   try {
     patches = await sb(`/rest/v1/site_patches?select=id,path,find,replace,all_matches&enabled=is.true&order=id.asc`);
-    const folded = patches.filter(p => p.id <= FOLDED_THROUGH).length;
-    if (folded) log(`patches: ${folded}개는 저장소에 이미 합쳐져 있어 건너뜀 (#1~#${FOLDED_THROUGH})`);
+    const nFolded = patches.filter(p => p.id <= FOLDED_THROUGH).length;
+    if (nFolded) log(`patches: ${nFolded}개는 저장소에 이미 합쳐져 있어 건너뜀 (#1~#${FOLDED_THROUGH})`);
     patches = patches.filter(p => p.id > FOLDED_THROUGH);
     for (const p of patches) {
       const f = join(OUT, p.path);
@@ -119,6 +124,12 @@ async function main() {
   if (OLD_HOST !== SITE_HOST) for (const file of texts) {
     const s = readFileSync(file, 'utf8'); if (s.includes(OLD_HOST)) { writeFileSync(file, s.split(OLD_HOST).join(SITE_HOST)); nHost++; }
   }
+  /* 3a) 스타일 줄이기 — 첫 그림이 site.css를 기다리므로(렌더 차단) 주석과 군더더기 공백을 빼고 내보낸다(압축 후 19KB → 15KB). 원본은 저장소에 그대로 */
+  for (const file of texts) {
+    if (!/^assets\/css\/[a-z]+\.css$/.test(rel(file))) continue;
+    const s = readFileSync(file, 'utf8'), t = slimCSS(s);
+    if (t.length < s.length) { writeFileSync(file, t); log(`css: ${rel(file)} ${s.length} → ${t.length}자`); }
+  }
   /* 3b) 스탬프 — HTML이 부르는 /assets/css·js 주소 뒤 ?v= 를 그 파일 내용의 지문(sha1 앞 10자리)으로 찍는다.
          내용이 같으면 주소도 같아 배포 뒤에도 브라우저 캐시를 그대로 쓰고, 바뀐 파일만 새 주소가 된다(vercel.json이 ?v= 붙은 자산을 1년 캐시) */
   const vers = new Map();
@@ -131,8 +142,25 @@ async function main() {
     if (t !== s) { writeFileSync(file, t); nStamp++; }
   }
   log(`rewritten text files: host ${nHost}, stamp ${nStamp} (${[...vers].map(([p, v]) => p.split('/').pop() + '@' + v).join(' ')})`);
-  writeFileSync(join(OUT, '_build.json'), JSON.stringify({ base, stamp, versions: Object.fromEntries(vers), at: new Date().toISOString(), node: process.version, inquiry: !!ENV.INQUIRY_URL, overrides: nOver, deleted: nDel, patches: patches.length, patchesSkipped: bad, sharePages: nPages, warnings }, null, 2));
+  writeFileSync(join(OUT, '_build.json'), JSON.stringify({ base, stamp, versions: Object.fromEntries(vers), at: new Date().toISOString(), node: process.version, inquiry: !!ENV.INQUIRY_URL, overrides: nOver, folded, changed, deleted: nDel, patches: patches.length, patchesSkipped: bad, sharePages: nPages, warnings }, null, 2));
   log('done →', OUT);
+}
+
+/* ─── CSS 줄이기 ───
+   문자열과 url() 안은 글자 그대로 두고 주석·연속 공백·마지막 세미콜론만 뺀다. 선택자와 calc() 안의 공백은 뜻이 있어 한 칸으로만 줄인다 */
+function slimCSS(s) {
+  let o = '', i = 0; const n = s.length, ws = c => c === ' ' || c === '\n' || c === '\t' || c === '\r' || c === '\f';
+  while (i < n) {
+    const c = s[i];
+    if (c === '/' && s[i + 1] === '*') { const e = s.indexOf('*/', i + 2); i = e < 0 ? n : e + 2; if (o && !ws(o.at(-1)) && !'{};,'.includes(o.at(-1))) o += ' '; continue; }
+    if (c === '"' || c === "'") { let j = i + 1; while (j < n && s[j] !== c) j += s[j] === '\\' ? 2 : 1; o += s.slice(i, j + 1); i = j + 1; continue; }
+    if ((c === 'u' || c === 'U') && /^url\(\s*[^"'\s]/i.test(s.slice(i, i + 24))) { const e = s.indexOf(')', i); o += s.slice(i, e + 1); i = e + 1; continue; }
+    if (ws(c)) { while (i < n && ws(s[i])) i++; const p = o.at(-1); if (p === undefined || ws(p) || '{};,'.includes(p) || '{};,'.includes(s[i] || '')) continue; o += ' '; continue; }
+    if ('{};,'.includes(c) && o.endsWith(' ')) o = o.slice(0, -1);
+    if (c === '}' && o.endsWith(';')) o = o.slice(0, -1);
+    o += c; i++;
+  }
+  return o.trim() + '\n';
 }
 
 /* ─── 폰 첫 화면의 가장 큰 그림(LCP) 미리 받기 ───
