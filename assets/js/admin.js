@@ -29,9 +29,12 @@ async function api(op,body,opts={}){
    관리 화면은 언제나 overrides.json 만 쓴다 — 새 버전 zip을 덮어써도 올린 작품·고친 글이 남는 이유 */
 let BASE=null, OV={apps:{}};
 const OVK=['works','summary','notice','story','pin','allowRun','allowDownload','private','screens','thumb'];
+/* 새 판으로 갈아 끼운 앱의 옛 스크린샷 묶음(apps.json의 oldShots)은 덮어쓰기에서 뺀다 — site.js와 같은 규칙 */
+function retireShots(apps,ov){ for(const a of apps||[]){ const o=ov[a.slug], t=a.oldShots&&'/'+a.oldShots+'-'; if(!t||!o||typeof o!=='object') continue; if(Array.isArray(o.screens)&&o.screens.length){ const left=o.screens.filter(p=>!String(p).includes(t)); if(left.length) o.screens=left; else delete o.screens; } if(String(o.thumb||'').includes(t)) delete o.thumb; } return ov; }
 async function readAppsJson(){
   const [b,o]=await Promise.all([api('file',{path:'data/apps.json'}),api('file',{path:'data/overrides.json'})]);
   BASE=JSON.parse(b.text); try{ OV=o.missing||!o.text?{apps:{}}:JSON.parse(o.text); }catch(e){ OV={apps:{}}; } if(!OV.apps||typeof OV.apps!=='object') OV.apps={};
+  retireShots(BASE.apps,OV.apps);
   APPSJSON=JSON.parse(JSON.stringify(BASE)); APPSJSON.apps.forEach(a=>{ const ov=OV.apps[a.slug]; if(ov&&typeof ov==='object') for(const k of OVK) if(k in ov) a[k]=ov[k]; });
 }
 /* 지금 APPSJSON(합친 상태)에서 편집 가능한 항목만 골라 overrides.json 본문을 만든다 — 기본값과 다르거나 이미 덮어쓰기가 있던 앱만 */

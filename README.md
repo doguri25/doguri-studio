@@ -56,6 +56,7 @@ doguri-studio/
 | `art` | 스크린샷이 없을 때(또는 사진이 뜨기 전) 쓰는 벡터 그림. `site.css`의 `.art.<이름>` 규칙 — 예: `cards` · `door` · `sun` · `road` · `orbit` · `soon-art`. 새로 만들 때 `lens`처럼 이미 다른 데 쓰는 클래스 이름은 피한다(카드 확대경이 `.lens`) |
 | `thumb` | 카드 썸네일 경로 또는 `null`. 있으면 벡터 그림 위에 사진이 덮임 |
 | `screens` | 상세 화면 스크린샷 경로 배열. 비어 있으면 벡터 그림이 자리 표시 |
+| `oldShots` | (선택) 새 판으로 바꾸며 버린 옛 스크린샷 묶음 이름. 관리 화면에서 올린 사진 주소 `/media/<앱>/<묶음>-01.webp`의 `<묶음>` 부분이다. 덮어쓰기(Supabase)에 남아 있는 그 묶음의 `screens`·`thumb`만 무시하고 `apps.json`의 새 사진을 쓴다. 그 뒤 관리 화면·`/shots`에서 다시 올리면 새 묶음이 이긴다. 글까지 새로 쓸 때는 `story`를 새 파일 이름으로 바꾼다(예: 「다시, 대화」의 `/content/dasi-dialogue-2.md`) |
 | `video` | 데모 영상 경로 또는 `null` (10MB 이하 mp4 권장, 크면 유튜브 링크를 story에) |
 | `run` | `{ "type": "hosted", "url": "/apps/<slug>/" }` 또는 `{ "type": "external", "url": "https://…" }` 또는 `null` |
 | `altRun` | 보조 실행 링크 `{ "label": "…", "url": "…" }` 또는 `null` (예: AI 기능 포함 버전) |
