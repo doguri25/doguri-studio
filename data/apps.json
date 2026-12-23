@@ -1517,8 +1517,70 @@
       "allowDownload": false
     },
     {
-      "slug": "next",
+      "slug": "maeum-ramen",
       "num": "31",
+      "pin": null,
+      "added": "2026-12-23T19:00:00+09:00",
+      "name": "후루룩 마음라면 가게",
+      "summary": "고민이 있는 손님의 이야기를 듣고 마음에 맞는 재료로 라면을 끓여 주는 3D 마음건강 수업 게임. 손님 72명을 만나고, 불 켜진 마음 골목을 걸으며 이웃의 마음도 돌봐요.",
+      "tags": [
+        "교실",
+        "게임",
+        "3D",
+        "AI"
+      ],
+      "status": "live",
+      "period": "2026.11",
+      "art": "ramen",
+      "thumb": "/media/maeum-ramen/thumb.webp",
+      "screens": [
+        "/media/maeum-ramen/01.webp",
+        "/media/maeum-ramen/02.webp",
+        "/media/maeum-ramen/03.webp",
+        "/media/maeum-ramen/04.webp",
+        "/media/maeum-ramen/05.webp",
+        "/media/maeum-ramen/06.webp",
+        "/media/maeum-ramen/07.webp",
+        "/media/maeum-ramen/08.webp",
+        "/media/maeum-ramen/09.webp",
+        "/media/maeum-ramen/10.webp",
+        "/media/maeum-ramen/11.webp",
+        "/media/maeum-ramen/12.webp"
+      ],
+      "video": null,
+      "run": {
+        "type": "external",
+        "url": "https://doguri25.github.io/ramen-shop/"
+      },
+      "altRun": null,
+      "downloads": [],
+      "notice": "PC·태블릿·휴대폰 브라우저에서 설치 없이 열려요. 사장님 이름과 라면 기록은 그 기기에만 저장돼요. AI 도우미에는 학생 이름을 보내지 않고, 인터넷이 없으면 AI 없이 이어져요.",
+      "facts": [
+        [
+          "라면",
+          "손님 72명 · 재료 63가지 · 마음 효과 32가지 · 라면 이름 짓기 · 도감과 레시피 카드"
+        ],
+        [
+          "마음 골목",
+          "여덟 마을 집 72채 · 주민 50명 · 심부름·텃밭·가게 봐 주기 · 마음 배지 28개 · 낮·노을녘·밤"
+        ],
+        [
+          "수업",
+          "번호와 이름으로 이어 하기 · 마음 쪽지와 오늘의 약속 · 기록 내보내기·불러오기"
+        ],
+        [
+          "기술",
+          "Three.js · 업스테이지 Solar AI(끌 수 있음) · 오프라인 실행"
+        ]
+      ],
+      "story": "/content/maeum-ramen.md",
+      "private": null,
+      "allowRun": true,
+      "allowDownload": false
+    },
+    {
+      "slug": "next",
+      "num": "32",
       "pin": null,
       "added": "2026-09-08T00:00:00+09:00",
       "name": "아직 쓰는 중",
