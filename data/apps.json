@@ -966,7 +966,7 @@
       "pin": null,
       "added": "2026-11-03T12:30:00+09:00",
       "name": "다시, 대화",
-      "summary": "관계회복 대화모임을 진행하는 교사가 가상 학생·보호자와 미리 대화해 보는 연습실. 신청서를 읽고 사전모임·본모임·사후모임을 거쳐 회고까지, 질문을 고르거나 직접 말하며 연습해요.",
+      "summary": "관계회복 대화모임을 진행하는 교사가 3D 상담실에서 가상 학생·보호자와 미리 대화해 보는 연습실. 사전모임·본모임·사후모임을 거쳐 회고까지, 질문을 고르거나 직접 말하며 연습해요.",
       "tags": [
         "연수",
         "AI"
@@ -974,8 +974,19 @@
       "status": "live",
       "period": "2026.10",
       "art": "dtalk",
-      "thumb": "/media/dasi-dialogue/thumb.webp",
-      "screens": [],
+      "thumb": "/media/dasi-dialogue/v15-thumb.webp",
+      "screens": [
+        "/media/dasi-dialogue/v15-01.webp",
+        "/media/dasi-dialogue/v15-02.webp",
+        "/media/dasi-dialogue/v15-03.webp",
+        "/media/dasi-dialogue/v15-04.webp",
+        "/media/dasi-dialogue/v15-05.webp",
+        "/media/dasi-dialogue/v15-06.webp",
+        "/media/dasi-dialogue/v15-07.webp",
+        "/media/dasi-dialogue/v15-08.webp",
+        "/media/dasi-dialogue/v15-09.webp"
+      ],
+      "oldShots": "s2611031631",
       "video": null,
       "run": {
         "type": "external",
@@ -983,26 +994,26 @@
       },
       "altRun": null,
       "downloads": [],
-      "notice": "사례와 인물, 신청서는 모두 창작한 연습 자료예요. 실제 학생 이름이나 사안을 넣을 필요가 없고, AI 역할 대화에 쓰는 API 키는 저장하지 않아요. 기록은 「기록 저장」을 누를 때만 이 브라우저에 남아요.",
+      "notice": "사례와 인물, 신청서는 모두 창작한 연습 자료예요. 실제 학생 이름이나 사안은 넣지 마세요. 연습은 이 브라우저에만 자동으로 저장되고, 직접 넣은 API 키는 저장하지 않아요. 공식 서비스나 공인 연수가 아니에요.",
       "facts": [
         [
           "사례",
-          "창작 사례 30개(입문 5·중급 14·심화 11) · 초·중·고 · 갈등 주제 7가지 · 연습 조건 4가지"
+          "창작 사례 30개(입문 5·중급 14·심화 11) · 초·중·고 · 갈등 주제 7가지 · 상황 4가지"
         ],
         [
           "흐름",
-          "신청서 확인 → 사전모임(안내 → 이야기 듣기) → 본모임 → 사후모임 → 회고"
+          "사전모임(안내 → 이야기 듣기) → 본모임 → 사후모임 → 회고 · 자동 저장·이어서 하기"
         ],
         [
           "질문",
-          "발문 카드 4개 고르기·다른 질문 보기 · 답변에 이어지는 선택지 · 고쳐 쓰기·직접 입력·마이크"
+          "답에 이어지는 질문 카드 4장(숫자 1~4 키) · 고쳐 쓰기·직접 입력·마이크 · 되돌리기"
         ],
         [
           "연결",
-          "키 없이 시나리오 체험 · Claude·Gemini·ChatGPT 내 API 키(저장 안 함) · PC·휴대폰 웹 · v0.3.1"
+          "시나리오 체험 · 업스테이지 AI 키 없이 · Claude·Gemini·ChatGPT는 내 키 · PC·휴대폰 웹 · v1.5.2"
         ]
       ],
-      "story": "/content/dasi-dialogue.md",
+      "story": "/content/dasi-dialogue-2.md",
       "private": null,
       "allowRun": true,
       "allowDownload": false
@@ -1324,8 +1335,190 @@
       "allowDownload": false
     },
     {
-      "slug": "next",
+      "slug": "haru-ieum-3",
       "num": "28",
+      "pin": null,
+      "added": "2026-12-23T17:00:00+09:00",
+      "name": "하루이음 v3",
+      "summary": "교실 전자칠판에 띄워 두는 윈도우 앱의 세 번째 판. 새로 지은 화면에 시간표·판서·위젯을 두고 점수판, 자리 바꾸기, 제출물, 달리기 시합과 OX 퀴즈까지 한곳에서 꺼내 써요.",
+      "tags": [
+        "교실",
+        "데스크톱"
+      ],
+      "status": "live",
+      "period": "2026.11",
+      "art": "hboard3",
+      "thumb": "/media/haru-ieum-3/thumb.webp",
+      "screens": [
+        "/media/haru-ieum-3/01.webp",
+        "/media/haru-ieum-3/02.webp",
+        "/media/haru-ieum-3/03.webp",
+        "/media/haru-ieum-3/04.webp",
+        "/media/haru-ieum-3/05.webp",
+        "/media/haru-ieum-3/06.webp",
+        "/media/haru-ieum-3/07.webp",
+        "/media/haru-ieum-3/08.webp",
+        "/media/haru-ieum-3/09.webp",
+        "/media/haru-ieum-3/10.webp",
+        "/media/haru-ieum-3/11.webp"
+      ],
+      "video": null,
+      "run": {
+        "type": "external",
+        "url": "https://github.com/doguri25/haruieum/releases/latest"
+      },
+      "altRun": null,
+      "downloads": [
+        {
+          "label": "윈도우 설치 파일 (GitHub 릴리스)",
+          "file": "https://github.com/doguri25/haruieum/releases/latest",
+          "filename": "",
+          "size": ""
+        }
+      ],
+      "notice": "설치해서 쓰는 윈도우 앱이라 실행 버튼은 GitHub 릴리스(설치 파일) 페이지를 엽니다. 유료 서명이 없어 처음 설치할 때 「PC 보호」 경고가 나오면 「추가 정보 → 실행」을 눌러 주세요. 날씨·미세먼지와 유튜브 검색은 각각 인증키를 넣어야 쓸 수 있어요. 화면 속 학생 이름은 모두 지어낸 이름이에요.",
+      "facts": [
+        [
+          "화면",
+          "시계·시간표·판서·알림장 · 위젯 10가지(급식·날씨·당번·제출물 등) · 테마 21가지"
+        ],
+        [
+          "우리 반",
+          "점수판·자리 바꾸기·모둠 짜기 · 제출물·기분 출석 · 당번·1인 1역 · 우리 반 목표"
+        ],
+        [
+          "놀이",
+          "달리기 시합·줄다리기·초성 퀴즈 · OX 퀴즈 308문제 · 학생 기기는 QR로 참여"
+        ],
+        [
+          "앱",
+          "윈도우 · Tauri 2 · 휴대폰 리모컨 · 파일 저장·백업 · 자동 업데이트 · v3.19.3"
+        ]
+      ],
+      "story": "/content/haru-ieum-3.md",
+      "private": null,
+      "allowRun": true,
+      "allowDownload": true
+    },
+    {
+      "slug": "hongseong-3d",
+      "num": "29",
+      "pin": null,
+      "added": "2026-12-23T17:10:00+09:00",
+      "name": "홍성 어드벤처 3D",
+      "summary": "실제 지형과 도로로 만든 홍성군을 3D로 걷고 달리고 날아다니는 고장 탐방 게임. 223곳에서 이야기를 듣고 퀴즈를 풀며, 선생님이 만든 QR로 반 전체가 함께 탐방해요.",
+      "tags": [
+        "교실",
+        "게임",
+        "3D"
+      ],
+      "status": "live",
+      "period": "2026.12",
+      "art": "county3d",
+      "thumb": "/media/hongseong-3d/thumb.webp",
+      "screens": [
+        "/media/hongseong-3d/01.webp",
+        "/media/hongseong-3d/02.webp",
+        "/media/hongseong-3d/03.webp",
+        "/media/hongseong-3d/04.webp",
+        "/media/hongseong-3d/05.webp",
+        "/media/hongseong-3d/06.webp",
+        "/media/hongseong-3d/07.webp",
+        "/media/hongseong-3d/08.webp",
+        "/media/hongseong-3d/09.webp"
+      ],
+      "video": null,
+      "run": {
+        "type": "external",
+        "url": "https://doguri25.github.io/hongseong-adventure/"
+      },
+      "altRun": null,
+      "downloads": [],
+      "notice": "PC·태블릿·휴대폰 브라우저에서 설치 없이 열려요. 3D가 돌아가지 않는 기기에서는 가벼운 2D판이 대신 열려요. 함께 탐방할 때도 로그인 없이 별명(6자까지)만 써요.",
+      "facts": [
+        [
+          "장소",
+          "홍성군 3읍 8면 223곳 · 이야기와 퀴즈 · 전체 지도와 장소 찾기"
+        ],
+        [
+          "이동",
+          "걷기·자전거·자동차·슈퍼카·비행기 2종 · 죽도 뱃길 · 시점 3가지 · 낮·노을·밤"
+        ],
+        [
+          "수업",
+          "선생님 화면에서 QR 만들기 · 미션 탐방·도장 모으기·보물찾기·땅 뺏기 · 돌발 미션"
+        ],
+        [
+          "기술",
+          "Three.js · 실제 높낮이·해안선·도로(OpenStreetMap) · 2D판 함께 제공"
+        ]
+      ],
+      "story": "/content/hongseong-3d.md",
+      "private": null,
+      "allowRun": true,
+      "allowDownload": false
+    },
+    {
+      "slug": "chungnam-blocks",
+      "num": "30",
+      "pin": null,
+      "added": "2026-12-23T17:20:00+09:00",
+      "name": "충남 블록 디오라마",
+      "summary": "충청남도 15개 시·군을 장난감 블록으로 쌓은 3D 디오라마. 블록 캐릭터로 569곳을 돌아다니며 설명을 읽고 퀴즈를 풀어 도장을 모으고, 수업 게임으로도 써요.",
+      "tags": [
+        "교실",
+        "게임",
+        "3D"
+      ],
+      "status": "live",
+      "period": "2026.12",
+      "art": "blocks",
+      "thumb": "/media/chungnam-blocks/thumb.webp",
+      "screens": [
+        "/media/chungnam-blocks/01.webp",
+        "/media/chungnam-blocks/02.webp",
+        "/media/chungnam-blocks/03.webp",
+        "/media/chungnam-blocks/04.webp",
+        "/media/chungnam-blocks/05.webp",
+        "/media/chungnam-blocks/06.webp",
+        "/media/chungnam-blocks/07.webp",
+        "/media/chungnam-blocks/08.webp",
+        "/media/chungnam-blocks/09.webp"
+      ],
+      "video": null,
+      "run": {
+        "type": "external",
+        "url": "https://doguri25.github.io/cntour/"
+      },
+      "altRun": null,
+      "downloads": [],
+      "notice": "PC·태블릿·휴대폰 브라우저에서 설치 없이 열려요. 수업 게임은 선생님 화면에서 만든 QR로 들어오고, 기록에는 모둠 이름이나 별명만 써요.",
+      "facts": [
+        [
+          "장소",
+          "충청남도 15개 시·군 569곳 · 장소마다 설명과 퀴즈 · 탐방 도장"
+        ],
+        [
+          "풍경",
+          "낮·노을·밤 · 맑음·비·눈·안개 · 전체 보기와 가까이 보기"
+        ],
+        [
+          "수업",
+          "3학년 시·군 / 4학년 충남 전체 · 게임 방식 4가지 · 캐릭터 30종 · 우리 반 순위표"
+        ],
+        [
+          "조작",
+          "조이스틱·방향키·WASD · 점프 · 살펴보기 · Three.js"
+        ]
+      ],
+      "story": "/content/chungnam-blocks.md",
+      "private": null,
+      "allowRun": true,
+      "allowDownload": false
+    },
+    {
+      "slug": "next",
+      "num": "31",
       "pin": null,
       "added": "2026-09-08T00:00:00+09:00",
       "name": "아직 쓰는 중",

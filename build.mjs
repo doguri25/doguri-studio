@@ -104,6 +104,7 @@ async function main() {
   let ov = {};
   try { const rows = await sb(`/rest/v1/site_content?path=eq.data/overrides.json&select=text`); if (rows && rows[0]) ov = (JSON.parse(rows[0].text) || {}).apps || {}; }
   catch (e) { warnings.push('overrides: ' + (e && e.message || e)); }
+  try { retireShots(JSON.parse(readFileSync(join(OUT, 'data', 'apps.json'), 'utf8')).apps, ov); } catch (e) { warnings.push('old shots: ' + (e && e.message || e)); }
   try { const t = lcpPreload(ov); log('lcp preload:', t || '(none)'); }
   catch (e) { warnings.push('lcp preload: ' + (e && e.message || e)); log('WARN', warnings.at(-1)); }
   /* 편지 칸 스위치: INQUIRY_URL(Vercel 환경 변수)이 있으면 index.html에 표시를 넣고, site.js가 그걸 보고 「편지 보내기」를 사이트 안 문의 칸으로 연다.
@@ -177,6 +178,8 @@ function shelfOrder(list) {
     return (t(B) - t(A)) || (x.i - y.i);
   }).map(x => x.a);
 }
+/* 새 판으로 갈아 끼운 앱의 옛 스크린샷 묶음(apps.json의 oldShots)은 덮어쓰기에서 뺀다 — site.js와 같은 규칙 */
+function retireShots(apps,ov){ for(const a of apps||[]){ const o=ov[a.slug], t=a.oldShots&&'/'+a.oldShots+'-'; if(!t||!o||typeof o!=='object') continue; if(Array.isArray(o.screens)&&o.screens.length){ const left=o.screens.filter(p=>!String(p).includes(t)); if(left.length) o.screens=left; else delete o.screens; } if(String(o.thumb||'').includes(t)) delete o.thumb; } return ov; }
 function lcpPreload(ov) {
   const idxFile = join(OUT, 'index.html'), appsFile = join(OUT, 'data', 'apps.json');
   if (!existsSync(idxFile) || !existsSync(appsFile)) return null;

@@ -593,6 +593,9 @@ async function settleFonts(ms){
   void grid.offsetHeight; await new Promise(r=>requestAnimationFrame(()=>r()));   // 숨긴 글자를 한 번 배치해 필요한 조각 요청을 시작시킨다
   await Promise.race([document.fonts.ready,sleep(left())]);
 }
+/* 앱을 새 판으로 바꾸며 스크린샷도 새로 찍은 경우: apps.json의 oldShots(예전에 올린 묶음 이름)에 든 사진은 덮어쓰기에서 빼고 저장소의 새 사진을 쓴다.
+   그 뒤 관리 화면에서 다시 올린 사진은 묶음 이름이 달라 그대로 이긴다. 같은 함수가 admin.js·shots.html·build.mjs에도 있다 */
+function retireShots(apps,ov){ for(const a of apps||[]){ const o=ov[a.slug], t=a.oldShots&&'/'+a.oldShots+'-'; if(!t||!o||typeof o!=='object') continue; if(Array.isArray(o.screens)&&o.screens.length){ const left=o.screens.filter(p=>!String(p).includes(t)); if(left.length) o.screens=left; else delete o.screens; } if(String(o.thumb||'').includes(t)) delete o.thumb; } return ov; }
 async function boot(){
   try{
     const q=BUILD?'?v='+BUILD:'';
@@ -603,6 +606,7 @@ async function boot(){
     const data=await r.json(); let ov={}; try{ if(ro&&ro.ok){ const oj=await ro.json(); ov=(oj&&oj.apps)||{}; } }catch(e){}
     /* data/overrides.json(관리 화면이 쓰는 파일)이 apps.json(코드와 함께 배포되는 기본값) 위에 덮인다 — 새 버전을 올려도 올린 작품·고친 글이 남는 이유 */
     const OVK=['works','summary','notice','story','pin','allowRun','allowDownload','private','screens','thumb'];
+    retireShots(data.apps,ov);
     SITE=data.site||{}; APPS=shelfOrder((data.apps||[]).map(a=>{ const o=ov[a.slug]; if(!o||typeof o!=='object') return a; const m={...a}; for(const k of OVK) if(k in o) m[k]=o[k]; return m; }));
   }catch(e){
     grid.removeAttribute('aria-busy'); grid.innerHTML='<div class="loading err">앱 목록(data/apps.json)을 읽지 못했습니다.<br>파일을 직접 열면(file://) 읽을 수 없어요 — 저장소 폴더에서 <code>npx serve -s .</code> 로 띄운 뒤 열어 주세요.</div>';

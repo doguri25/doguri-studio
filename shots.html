@@ -129,9 +129,12 @@ $('#pw').addEventListener('keydown',e=>{ if(e.key==='Enter') login(); });
 
 /* ── 앱 목록 ── */
 const OVK=['screens','thumb','summary','name','status'];
+/* 새 판으로 갈아 끼운 앱의 옛 스크린샷 묶음(apps.json의 oldShots)은 덮어쓰기에서 뺀다 — site.js와 같은 규칙 */
+function retireShots(apps,ov){ for(const a of apps||[]){ const o=ov[a.slug], t=a.oldShots&&'/'+a.oldShots+'-'; if(!t||!o||typeof o!=='object') continue; if(Array.isArray(o.screens)&&o.screens.length){ const left=o.screens.filter(p=>!String(p).includes(t)); if(left.length) o.screens=left; else delete o.screens; } if(String(o.thumb||'').includes(t)) delete o.thumb; } return ov; }
 async function readApps(){
   const [b,o]=await Promise.all([api('file',{path:'data/apps.json'}),api('file',{path:'data/overrides.json'})]);
   BASE=JSON.parse(b.text); try{ OV=o.missing||!o.text?{apps:{}}:JSON.parse(o.text); }catch(e){ OV={apps:{}}; } if(!OV.apps||typeof OV.apps!=='object') OV.apps={};
+  retireShots(BASE.apps,OV.apps);
   APPS=BASE.apps.map(a=>{ const m={...a}; const ov=OV.apps[a.slug]; if(ov&&typeof ov==='object') for(const k of OVK) if(k in ov) m[k]=ov[k]; return m; });
 }
 /* 최신(올린 날짜)이 위로, 준비 중은 맨 아래 — 관리 화면과 같은 순서 */
@@ -198,7 +201,7 @@ $('#upBtn').addEventListener('click',async()=>{
     let thumbPath=null;
     if(withThumb){ const r=await makeThumb(ITEMS[THUMB].file); thumbPath=`media/${a.slug}/${tag}-thumb.${r.ext}`; log(`대표 이미지  800×500  ${(r.size/1024).toFixed(0)} KB  올리는 중…`); const b=await api('blob',{base64:r.base64,path:thumbPath}); files.push({path:thumbPath,sha:b.sha}); done++; fill.style.width=(2+80*done/total)+'%'; }
     // overrides.json 을 새로 읽어 이 앱의 screens/thumb 만 바꾼다 (다른 앱·다른 항목은 그대로)
-    const o=await api('file',{path:'data/overrides.json'}); let ov={apps:{}}; try{ ov=o.missing||!o.text?{apps:{}}:JSON.parse(o.text); }catch(e){} if(!ov.apps||typeof ov.apps!=='object') ov.apps={};
+    const o=await api('file',{path:'data/overrides.json'}); let ov={apps:{}}; try{ ov=o.missing||!o.text?{apps:{}}:JSON.parse(o.text); }catch(e){} if(!ov.apps||typeof ov.apps!=='object') ov.apps={}; retireShots(BASE.apps,ov.apps);
     if(!ov._readme) ov._readme='관리 화면(/admin)이 쓰는 파일. 여기 있는 값이 data/apps.json 위에 덮입니다. 새 버전 zip에는 이 파일이 들어 있지 않으니 덮어써도 사라지지 않아요.';
     const cur=ov.apps[a.slug]&&typeof ov.apps[a.slug]==='object'?ov.apps[a.slug]:{}; const prev=Array.isArray(cur.screens)?cur.screens:(a.screens||[]);
     cur.screens=mode==='append'?[...prev,...paths]:paths; if(thumbPath) cur.thumb='/'+thumbPath; ov.apps[a.slug]=cur;
