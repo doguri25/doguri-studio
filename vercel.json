@@ -3,7 +3,14 @@
   "buildCommand": "node build.mjs",
   "outputDirectory": "public",
   "regions": ["icn1"],
-  "functions": { "api/content.js": { "includeFiles": "content/**" }, "api/admin.js": { "includeFiles": "content/**" } },
+  "functions": {
+    "api/content.js": { "includeFiles": "content/**" },
+    "api/admin.js": { "includeFiles": "content/**" },
+    "api/keep-alive.mjs": { "maxDuration": 120, "experimentalTriggers": [{ "type": "schedule/v1beta" }] }
+  },
+  "schedules": {
+    "keep-alive": { "schedule": "20 */4 * * *", "timezone": "Asia/Seoul", "function": "api/keep-alive" }
+  },
   "rewrites": [
     { "source": "/project/:slug", "destination": "/index.html" },
     { "source": "/project/:slug/works", "destination": "/index.html" },

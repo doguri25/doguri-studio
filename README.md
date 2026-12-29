@@ -14,9 +14,10 @@ doguri-studio/
 ├─ shots.html              스크린샷 올리기 (/shots) — 폰 사진첩에서 바로
 ├─ assets/js/picker.js + assets/css/picker.css   앱 고르기 상자(찾기·목록 안 스크롤) — /admin·/shots 공용
 ├─ build.mjs               Vercel 빌드 — 저장소 파일 + Supabase 덮어쓰기(·새 패치) → 이야기별 공유 페이지 → 스탬프 → public/
-├─ package.json            빌드 명령·Node 버전만 (의존성 없음)
+├─ package.json            빌드 명령·Node 버전 · 의존성은 예약 함수용 @vercel/schedules 하나(화면·빌드는 쓰지 않는다. overrides의 zod는 딸려 오는 꾸러미의 보안 수정판)
 ├─ api/admin.js            관리 화면의 서버 쪽 (Vercel 함수) — 로그인 검사 · Supabase에 저장 대행
 ├─ api/content.js          작품집·소개(overrides.json)와 이야기 글(content/*.md)을 Supabase에서 실시간으로 내보냄
+├─ api/keep-alive.mjs      예약 함수 — 4시간마다 Supabase를 읽어 무료 프로젝트가 멈추지 않게 함 (공개 주소 없음)
 ├─ robots.txt, sitemap.xml
 ├─ site.webmanifest        홈 화면에 추가할 때의 이름·아이콘·색
 ├─ tools/stamp.py           로컬에서 볼 때 캐시 스탬프(?v=) 갱신 (배포 때는 build.mjs가 알아서 찍는다)
@@ -189,6 +190,15 @@ A(비밀번호)만 넣어도 되고, B(구글)만 넣어도 되고, 둘 다 넣�
 **코드를 고칠 때 주의**: 표에 새 패치를 넣었다면 그 패치가 겨냥하는 줄을 바꿀 때 조심한다. 바꾼 뒤에는 미리보기 배포의 빌드 로그에서 `patches: N/N applied`를 확인한다. 패치 내용을 코드에 합쳤다면 표에서 `enabled=false`로 끄고 `build.mjs`의 `FOLDED_THROUGH`를 그 번호까지 올린다.
 
 (2026-11-02까지는 배포 묶음 — `build.mjs`·`package.json`·`vercel.json`·`api/` — 을 CLI로 따로 올리고, 이 저장소의 고정 커밋을 내려받아 조립했다. 그 묶음을 이 저장소로 옮겨 하나로 합쳤다. 묶음만 CLI로 올리는 방식도 여전히 동작하며, 그때는 환경변수 `BASE_REF`(기본 `main`)의 커밋을 내려받는다.)
+
+## Supabase가 멈추지 않게 — 하루 6번 자동 읽기
+
+무료 Supabase 프로젝트는 일주일 동안 데이터베이스 요청이 너무 적으면 멈춘다(2026-12-29에 경고 메일을 받았다). 멈추면 관리 화면·작품집·올린 이미지가 안 나오므로 `api/keep-alive.mjs`가 표 세 개(`site_content`·`site_files`·`site_patches`)를 한 줄씩 읽는다. 하루 6번, 요청 18건이다.
+
+- **시각**: 한국 시간 0·4·8·12·16·20시 20분부터 15분 사이(Vercel 무료 요금제는 그 안에서 시각을 흩어 놓는다). `vercel.json`의 `schedules.keep-alive`에서 바꾼다. 이름 `keep-alive`를 바꾸면 실행 기록이 새로 시작한다.
+- **확인**: Vercel 프로젝트 → Observability → Schedules에서 다음 실행 시각·실행 기록을 보고 「Run Schedule」로 바로 돌려 볼 수 있다. Supabase 로그에는 `doguri-studio-keep-alive`라는 이름으로 남는다.
+- 공개 주소가 없는 함수라 밖에서 부를 수 없고, 화면이 쓰는 공개 키로 읽기만 한다. 새 환경 변수는 없다. 미리보기 배포에서는 돌지 않는다.
+- 그래도 멈췄다면 Supabase 대시보드에서 프로젝트를 열고 「Resume project」를 누른다(멈춘 뒤 1년 안).
 
 ## 두 종류의 파일 — 새 버전을 올려도 올린 작품이 사라지지 않는 이유
 
